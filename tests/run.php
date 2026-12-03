@@ -186,15 +186,75 @@ smp_ok((int) ($fixture_model['context'] ?? 0) === 200000, 'context column uses t
 smp_ok((int) ($fixture_model['released'] ?? 0) === 1700000000, 'released column keeps the earliest date');
 
 $snapshot = $root . '/data/catalog.json';
-$encoded  = json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-smp_ok(is_string($encoded) && file_put_contents($snapshot, $encoded) !== false, 'bundled catalog snapshot written');
+SMP_Catalog::publish_dir($root . '/data', $catalog);
+$encoded = file_get_contents($snapshot);
+smp_ok(is_string($encoded) && $encoded !== '', 'bundled catalog snapshot written');
+$index_raw   = (string) file_get_contents($root . '/data/catalog-index.json');
+$details_raw = (string) file_get_contents($root . '/data/catalog-details.json');
+$index_data  = json_decode($index_raw, true);
+$detail_data = json_decode($details_raw, true);
+smp_ok(is_array($index_data) && ($index_data['version'] ?? 0) === 2, 'slim index is version 2');
+smp_ok(! isset($index_data['models'][0]['description']) && ! isset($index_data['models'][0]['search']), 'slim index omits descriptions and search blobs');
+smp_ok(isset($index_data['models'][0]['endpoints']), 'slim index keeps endpoints for inline expansion');
+smp_ok(is_array($detail_data['descriptions'] ?? null), 'details map is keyed for lazy drawer copy');
+$full_bytes  = strlen($encoded);
+$index_bytes = strlen($index_raw);
+$full_gzip   = strlen((string) gzencode($encoded, 9));
+$index_gzip  = strlen((string) gzencode($index_raw, 9));
+smp_ok($index_bytes < $full_bytes, 'slim index is smaller than catalog.json (' . $index_bytes . ' vs ' . $full_bytes . ')');
+smp_ok($index_gzip < $full_gzip, 'gzipped slim index is smaller (' . $index_gzip . ' vs ' . $full_gzip . ')');
+echo "catalog.json {$full_bytes} bytes, gzip {$full_gzip}; catalog-index.json {$index_bytes} bytes, gzip {$index_gzip}\n";
+
+$split_dir = sys_get_temp_dir() . '/smp-split-' . getmypid();
+@mkdir($split_dir, 0755, true);
+$legacy = array(
+    'version' => 1,
+    'generated_at' => '2026-01-01T00:00:00Z',
+    'stats' => array('models' => 1),
+    'labs' => array(),
+    'providers' => array('Azure'),
+    'models' => array(
+        array(
+            'id' => 'azure/gpt-test',
+            'name' => 'GPT Test',
+            'lab' => 'OpenAI',
+            'category' => 'chat',
+            'description' => str_repeat('A long description. ', 30),
+            'search' => 'should not be copied into the index',
+            'context' => 128000,
+            'input' => 1,
+            'output' => 2,
+            'providers' => array('Azure'),
+            'endpoints' => array(
+                array(
+                    'id' => 'azure/gpt-test/eastus',
+                    'provider' => 'Azure',
+                    'region' => 'US',
+                    'context' => 128000,
+                    'input' => 1,
+                    'output' => 2,
+                    'source' => 'litellm',
+                ),
+            ),
+        ),
+    ),
+);
+file_put_contents($split_dir . '/catalog.json', json_encode($legacy));
+smp_ok(! is_file($split_dir . '/catalog-index.json'), 'upgrade fixture starts without a slim index');
+smp_ok(SMP_Catalog::ensure_split_beside($split_dir . '/catalog.json'), 'missing slim index is generated beside catalog.json');
+$legacy_index = json_decode((string) file_get_contents($split_dir . '/catalog-index.json'), true);
+$legacy_details = json_decode((string) file_get_contents($split_dir . '/catalog-details.json'), true);
+smp_ok(! isset($legacy_index['models'][0]['description']) && ! isset($legacy_index['models'][0]['search']), 'generated index drops prose and search');
+smp_ok(str_contains((string) ($legacy_details['descriptions']['azure/gpt-test'] ?? ''), 'long description'), 'generated details keep the description');
+smp_ok(SMP_Catalog::ensure_split_beside($split_dir . '/catalog.json'), 'a second ensure leaves the existing index in place');
 
 $loaded = SMP_Catalog::read_file($snapshot);
 smp_ok(is_array($loaded) && count($loaded['models']) === count($models), 'snapshot reloads with the same model count');
 
 $_GET['model'] = 'openai/gpt-4o-mini';
 $html          = SMP_Shortcode::render();
-$catalog_url   = SMP_Catalog::versioned_url();
+$payload       = SMP_Catalog::payload_urls();
+$catalog_url   = (string) ($payload['index'] ?? '');
 $html_bytes    = strlen($html);
 $json_bytes    = strlen((string) $encoded);
 smp_ok(str_contains($html, 'smp-models-app'), 'shortcode root is scoped');
@@ -217,6 +277,11 @@ smp_ok(str_contains($html, '<span>Input</span>'), 'input column header is presen
 smp_ok(str_contains($html, '<span>Output</span>'), 'output column header is present');
 smp_ok(str_contains($html, '<span>ID</span>'), 'id column header is present');
 smp_ok(str_contains($html, 'value="released"'), 'newest sort option is present');
+smp_ok(str_contains($html, 'aria-label="Catalog grouping"'), 'models/endpoints toggle is grouped');
+smp_ok(str_contains($html, 'data-view="models"') && str_contains($html, 'data-view="endpoints"'), 'models and endpoints views are both offered');
+smp_ok(str_contains($html, 'id="smp-provider"') && str_contains($html, 'id="smp-region-filter"'), 'provider and region filters are present');
+smp_ok(str_contains($html, 'id="smp-more"'), 'chunked list has a load-more control');
+smp_ok(str_contains($html, 'indexUrl'), 'config publishes the slim index URL');
 smp_ok((bool) preg_match('/\.smp-cols > span:first-child \{[^}]*text-align: left/', $css), 'model column header stays left aligned');
 smp_ok((bool) preg_match('/\.smp-cols > span:not\(:first-child\) \{[^}]*text-align: center/', $css), 'other column headers are centered');
 $logo_map = SMP_Logos::map();
@@ -243,10 +308,11 @@ smp_ok(str_contains($html, 'Sample of the catalog'), 'SEO sample is server-rende
 smp_ok(str_contains($html, 'Cost calculator'), 'deep link renders the detail drawer');
 smp_ok(str_contains($html, 'Azure'), 'deep link includes the Azure endpoint');
 smp_ok(! str_contains($html, 'id="smp-models-data"'), 'full catalog is not inlined');
-smp_ok(substr_count($html, '"endpoints"') === 0, 'endpoint payloads are not embedded in the HTML');
+smp_ok(substr_count($html, '"endpoints":') === 0, 'endpoint payloads are not embedded in the HTML');
 smp_ok(str_contains($html, 'id="smp-models-config"'), 'lightweight config is present');
-smp_ok($catalog_url !== '' && str_contains($catalog_url, '/data/catalog.json?v='), 'catalogUrl is the versioned JSON path');
-smp_ok(str_contains($html, $catalog_url), 'HTML exposes the versioned catalogUrl');
+smp_ok($catalog_url !== '' && str_contains($catalog_url, '/data/catalog-index.json?v='), 'index URL is the versioned slim catalog');
+smp_ok(str_contains($html, $catalog_url), 'HTML exposes the versioned index URL');
+smp_ok(str_contains((string) ($payload['full'] ?? ''), '/data/catalog.json?v='), 'full catalog remains available as a fallback');
 smp_ok(str_contains($html, 'rel="preload"'), 'catalog is preloaded');
 smp_ok(str_contains($html, 'as="fetch"'), 'preload is a fetch');
 smp_ok(str_contains($html, 'crossorigin'), 'preload allows the fetch cache to match');
@@ -268,6 +334,19 @@ $report = array(
     'failures'     => $failures,
 );
 file_put_contents('/tmp/smp-models-test-report.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+$node = trim((string) shell_exec('command -v node'));
+if ($node !== '') {
+    $node_out = array();
+    $node_code = 1;
+    exec(escapeshellarg($node) . ' ' . escapeshellarg($root . '/tests/state.test.mjs'), $node_out, $node_code);
+    foreach ($node_out as $line) {
+        echo $line . "\n";
+    }
+    smp_ok($node_code === 0, 'models/endpoints filters, paging, and URL state');
+} else {
+    smp_ok(false, 'node is available for state tests');
+}
 
 require __DIR__ . '/test-updater.php';
 

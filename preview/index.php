@@ -63,6 +63,7 @@ $html = SMP_Shortcode::render();
             <a href="https://supermegapixel.com">supermegapixel.com</a>
         </div>
     </footer>
+    <script src="/assets/js/state.js"></script>
     <script src="/assets/js/app.js"></script>
 </body>
 </html>

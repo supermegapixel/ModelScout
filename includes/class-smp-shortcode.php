@@ -40,7 +40,8 @@ class SMP_Shortcode {
         if (self::$preload_printed) {
             return '';
         }
-        $url = SMP_Catalog::versioned_url();
+        $urls = SMP_Catalog::payload_urls();
+        $url  = (string) ($urls['index'] ?? '');
         if ($url === '') {
             return '';
         }
@@ -56,9 +57,16 @@ class SMP_Shortcode {
             SMP_AI_MODELS_VERSION
         );
         wp_register_script(
+            'smp-ai-models-state',
+            plugins_url('assets/js/state.js', SMP_AI_MODELS_FILE),
+            array(),
+            SMP_AI_MODELS_VERSION,
+            true
+        );
+        wp_register_script(
             'smp-ai-models',
             plugins_url('assets/js/app.js', SMP_AI_MODELS_FILE),
-            array(),
+            array('smp-ai-models-state'),
             SMP_AI_MODELS_VERSION,
             true
         );
@@ -85,8 +93,12 @@ class SMP_Shortcode {
         $labs     = is_array($catalog['labs'] ?? null) ? $catalog['labs'] : array();
         $counts   = is_array($stats['categories'] ?? null) ? $stats['categories'] : array();
         $open     = self::find_model($models, self::requested_model());
+        if (is_array($open) && empty($open['description'])) {
+            $open['description'] = SMP_Catalog::description((string) ($open['id'] ?? ''));
+        }
         $preview  = array_slice($models, 0, 12);
-        $catalog_url = SMP_Catalog::versioned_url();
+        $payload     = SMP_Catalog::payload_urls();
+        $catalog_url = (string) ($payload['index'] ?? '');
         $updated  = self::updated_label((string) ($catalog['generated_at'] ?? ''));
         $spread   = isset($stats['price_spread']) && is_numeric($stats['price_spread']) ? (int) $stats['price_spread'] : null;
 
@@ -128,6 +140,10 @@ class SMP_Shortcode {
                 </div>
 
                 <div class="smp-toolbar">
+                    <div class="smp-view" role="group" aria-label="Catalog grouping">
+                        <button type="button" class="smp-view-btn is-active" data-view="models" aria-pressed="true">Models</button>
+                        <button type="button" class="smp-view-btn" data-view="endpoints" aria-pressed="false">Endpoints</button>
+                    </div>
                     <label class="smp-search">
                         <span class="smp-sr">Search models</span>
                         <input type="search" id="smp-model-search" placeholder="Search models, labs, providers, or IDs" autocomplete="off" />
@@ -149,10 +165,22 @@ class SMP_Shortcode {
                         </select>
                     </label>
                     <label class="smp-select">
+                        <span class="smp-sr">Provider</span>
+                        <select id="smp-provider" aria-label="Provider">
+                            <option value="">All providers</option>
+                        </select>
+                    </label>
+                    <label class="smp-select">
+                        <span class="smp-sr">Region</span>
+                        <select id="smp-region-filter" aria-label="Region">
+                            <option value="">All regions</option>
+                        </select>
+                    </label>
+                    <label class="smp-select">
                         <span class="smp-sr">Sort</span>
                         <select id="smp-sort" aria-label="Sort">
                             <option value="popular">Popular</option>
-                            <option value="input">Cheapest input</option>
+                            <option value="cheapest">Cheapest input</option>
                             <option value="output">Cheapest output</option>
                             <option value="context">Largest context</option>
                             <option value="released">Newest</option>
@@ -178,6 +206,8 @@ class SMP_Shortcode {
                 </div>
                 <p class="smp-load-error" id="smp-load-error" hidden>The model list didn’t load. <button type="button" id="smp-retry">Try again</button></p>
                 <div class="smp-list" id="smp-list" aria-busy="true"></div>
+                <button type="button" class="smp-more" id="smp-more" hidden>Load more</button>
+                <div id="smp-more-sentinel" class="smp-sentinel" hidden></div>
                 <p class="smp-empty" id="smp-empty" hidden>No intelligent life found.</p>
                 <section class="smp-seo" id="smp-seo">
                     <h2>Sample of the catalog</h2>
@@ -198,7 +228,9 @@ class SMP_Shortcode {
             <?php endif; ?>
 
             <script type="application/json" id="smp-models-config"><?php echo self::json_encode(array(
-                'catalogUrl' => $catalog_url,
+                'indexUrl'   => (string) ($payload['index'] ?? ''),
+                'catalogUrl' => (string) ($payload['full'] ?? $catalog_url),
+                'detailsUrl' => (string) ($payload['details'] ?? ''),
                 'logoSprite' => SMP_Logos::sprite_url(),
                 'logos'      => SMP_Logos::map(),
             )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>

@@ -4,7 +4,7 @@ Tags: ai, models, openai, directory, seo
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,11 @@ No. Both sources are public and do not need a key.
 `wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
 
 == Changelog ==
+
+= 1.0.5 =
+* Added a Models / Endpoints toggle, inline provider rows, and chunked rendering.
+* The table loads a slim catalog index. Descriptions load when a row is opened.
+* Provider and Region filters, and the current view, can be shared as a URL.
 
 = 1.0.4 =
 * Added Region, Context, and Released columns. Headers other than Model are centered.
