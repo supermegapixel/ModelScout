@@ -2,7 +2,7 @@
 
 WordPress plugin (`smp-ai-models-directory`) that embeds a dense, searchable AI model directory at a page such as `/models/`. It is built to sit inside a Divi layout: every style is scoped under `.smp-models-app`.
 
-The page HTML carries the hero, summary stats, and a short sample list. Add FAQs on the WordPress page with Rank Math. The browser then fetches `catalog.json` (versioned with the file’s sync time) so the full catalog can be cached until the next refresh.
+The shortcode starts with the database metrics strip, then the searchable list and a short sample. Put headings and intro copy on the WordPress page above `[smp_ai_models]`. Add FAQs with Rank Math. The browser then fetches `catalog.json` (versioned with the file’s sync time) so the full catalog can be cached until the next refresh.
 
 Updates are published from GitHub Releases on `supermegapixel/ModelScout`. The WordPress plugin folder stays `smp-ai-models-directory`.
 

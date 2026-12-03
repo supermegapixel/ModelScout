@@ -27,7 +27,7 @@ $html = SMP_Shortcode::render();
     <style>
         body { margin: 0; background: #fff; color: #474747; font-family: Helvetica, Arial, sans-serif; }
         .site-header { background: #b70000; color: #fff; }
-        .site-header-inner, .site-footer-inner { max-width: 1120px; margin: 0 auto; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .site-header-inner, .site-footer-inner { max-width: 1280px; margin-inline: auto; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
         .site-logo { font-weight: 700; letter-spacing: -0.5px; font-size: 20px; }
         .site-nav { display: flex; gap: 18px; align-items: center; font-weight: 700; }
         .site-nav a { color: #fff; text-decoration: none; }

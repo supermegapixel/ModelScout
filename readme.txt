@@ -4,7 +4,7 @@ Tags: ai, models, openai, directory, seo
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,11 @@ No. Both sources are public and do not need a key.
 `wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
 
 == Changelog ==
+
+= 1.0.3 =
+* Removed the hero eyebrow, title, and intro. The shortcode now starts with the database metrics strip so headings can live on the WordPress page.
+* Capped the directory at 1280px and slimmed the stylesheet.
+* Empty search and filter results now say "No intelligent life found."
 
 = 1.0.2 =
 * Removed the built-in FAQ accordion and FAQPage schema so Rank Math can own the page FAQ.

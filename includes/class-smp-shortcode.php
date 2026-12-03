@@ -91,25 +91,20 @@ class SMP_Shortcode {
         ob_start();
         ?>
         <div class="smp-models-app" data-smp-models>
-            <header class="smp-hero">
-                <p class="smp-kicker">SuperMegaPixel</p>
-                <h1>Compare models before the invoice arrives.</h1>
-                <p class="smp-lede">A live directory for teams shipping on WordPress. Price, context, and capability for chat, embeddings, image, speech, and rerankers — merged from OpenRouter and the LiteLLM registry, and refreshed every six hours.</p>
-                <dl class="smp-stats">
-                    <div><dt>Models</dt><dd><?php echo esc_html(number_format((int) ($stats['models'] ?? 0))); ?></dd></div>
-                    <div><dt>Endpoints</dt><dd><?php echo esc_html(number_format((int) ($stats['endpoints'] ?? 0))); ?></dd></div>
-                    <div><dt>Labs</dt><dd><?php echo esc_html(number_format((int) ($stats['labs'] ?? 0))); ?></dd></div>
-                    <div><dt>Providers</dt><dd><?php echo esc_html(number_format((int) ($stats['providers'] ?? 0))); ?></dd></div>
-                    <div>
-                        <dt>Price spread</dt>
-                        <dd><?php echo $spread ? esc_html(number_format($spread) . '×') : '—'; ?></dd>
-                        <?php if ($spread && isset($stats['min_input'], $stats['max_input'])) : ?>
-                            <dd class="smp-stat-note"><?php echo esc_html(SMP_Normalizer::format_money((float) $stats['min_input']) . '–' . SMP_Normalizer::format_money((float) $stats['max_input']) . ' / 1M input'); ?></dd>
-                        <?php endif; ?>
-                    </div>
-                    <div><dt>Updated</dt><dd class="smp-stat-time"><?php echo esc_html($updated); ?></dd></div>
-                </dl>
-            </header>
+            <dl class="smp-stats">
+                <div><dt>Models</dt><dd><?php echo esc_html(number_format((int) ($stats['models'] ?? 0))); ?></dd></div>
+                <div><dt>Endpoints</dt><dd><?php echo esc_html(number_format((int) ($stats['endpoints'] ?? 0))); ?></dd></div>
+                <div><dt>Labs</dt><dd><?php echo esc_html(number_format((int) ($stats['labs'] ?? 0))); ?></dd></div>
+                <div><dt>Providers</dt><dd><?php echo esc_html(number_format((int) ($stats['providers'] ?? 0))); ?></dd></div>
+                <div>
+                    <dt>Price spread</dt>
+                    <dd><?php echo $spread ? esc_html(number_format($spread) . '×') : '—'; ?></dd>
+                    <?php if ($spread && isset($stats['min_input'], $stats['max_input'])) : ?>
+                        <dd class="smp-stat-note"><?php echo esc_html(SMP_Normalizer::format_money((float) $stats['min_input']) . '–' . SMP_Normalizer::format_money((float) $stats['max_input']) . ' / 1M input'); ?></dd>
+                    <?php endif; ?>
+                </div>
+                <div><dt>Updated</dt><dd class="smp-stat-time"><?php echo esc_html($updated); ?></dd></div>
+            </dl>
 
             <?php echo self::preload_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <noscript>
@@ -176,7 +171,7 @@ class SMP_Shortcode {
                 </div>
                 <p class="smp-load-error" id="smp-load-error" hidden>The model list didn’t load. <button type="button" id="smp-retry">Try again</button></p>
                 <div class="smp-list" id="smp-list" aria-busy="true"></div>
-                <p class="smp-empty" id="smp-empty" hidden>No models match those filters.</p>
+                <p class="smp-empty" id="smp-empty" hidden>No intelligent life found.</p>
                 <section class="smp-seo" id="smp-seo">
                     <h2>Sample of the catalog</h2>
                     <p><?php echo esc_html(sprintf('Twelve of %s models. The full comparison loads in the browser.', number_format(count($models)))); ?></p>

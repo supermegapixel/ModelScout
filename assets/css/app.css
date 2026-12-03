@@ -25,7 +25,6 @@
 .smp-models-app {
   --smp-red: #b70000;
   --smp-red-deep: #9e1616;
-  --smp-red-hot: #dd3333;
   --smp-ink: #222222;
   --smp-body: #474747;
   --smp-cream: #efefde;
@@ -35,11 +34,14 @@
   --smp-free: #0c6b3c;
   --smp-free-bg: #e7f6ee;
   --smp-shadow: 0 18px 50px rgba(34, 34, 34, 0.16);
+  --smp-sans: "SMP Roboto", Roboto, Helvetica, Arial, sans-serif;
+  --smp-cond: "SMP Roboto Condensed", "SMP Roboto", Helvetica, Arial, sans-serif;
+  --smp-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   box-sizing: border-box;
-  max-width: 1120px;
-  margin: 0 auto;
+  max-width: 1280px;
+  margin-inline: auto;
   color: var(--smp-body);
-  font-family: "SMP Roboto", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--smp-sans);
   font-size: 16px;
   line-height: 1.5;
   letter-spacing: 0;
@@ -52,7 +54,6 @@
   box-sizing: border-box;
 }
 
-.smp-models-app h1,
 .smp-models-app h2,
 .smp-models-app h3,
 .smp-models-app p,
@@ -66,7 +67,6 @@
   text-transform: none;
 }
 
-.smp-models-app h1,
 .smp-models-app h2,
 .smp-models-app h3 {
   color: var(--smp-ink);
@@ -118,42 +118,25 @@
   border: 0;
 }
 
-.smp-models-app .smp-hero {
-  background: var(--smp-cream);
-  border-top: 4px solid var(--smp-red);
-  border-radius: 18px;
-  padding: 28px 28px 22px;
-}
-
-.smp-models-app .smp-kicker,
 .smp-models-app .smp-drawer-kicker {
   margin: 0 0 8px;
   color: var(--smp-red);
-  font-family: "SMP Roboto Condensed", "SMP Roboto", Helvetica, Arial, sans-serif;
+  font-family: var(--smp-cond);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.smp-models-app .smp-hero h1 {
-  font-size: 42px;
-  max-width: 16ch;
-}
-
-.smp-models-app .smp-lede {
-  max-width: 68ch;
-  margin-top: 12px;
-  color: var(--smp-body);
-  font-size: 17px;
-  line-height: 1.55;
-}
-
 .smp-models-app .smp-stats {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
-  margin: 22px 0 0;
+  margin: 0;
+  padding: 22px;
+  background: var(--smp-cream);
+  border-top: 4px solid var(--smp-red);
+  border-radius: 18px;
 }
 
 .smp-models-app .smp-stats div {
@@ -180,14 +163,14 @@
   line-height: 1.1;
 }
 
-.smp-models-app .smp-stat-note,
-.smp-models-app .smp-stat-time {
-  margin-top: 2px !important;
-  color: var(--smp-muted) !important;
-  font-size: 12px !important;
-  font-weight: 400 !important;
-  letter-spacing: 0 !important;
-  line-height: 1.3 !important;
+.smp-models-app .smp-stats dd.smp-stat-note,
+.smp-models-app .smp-stats dd.smp-stat-time {
+  margin-top: 2px;
+  color: var(--smp-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 
 .smp-models-app .smp-skeleton {
@@ -364,14 +347,10 @@
   flex: 0 1 180px;
 }
 
-.smp-models-app .smp-count,
-.smp-models-app .smp-cols {
-  color: var(--smp-muted);
-  font-size: 13px;
-}
-
 .smp-models-app .smp-count {
   margin: 4px 0 8px;
+  color: var(--smp-muted);
+  font-size: 13px;
 }
 
 .smp-models-app .smp-cols,
@@ -384,6 +363,8 @@
 
 .smp-models-app .smp-cols {
   padding: 0 12px 6px;
+  color: var(--smp-muted);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -431,7 +412,7 @@
   border-radius: 10px;
   background: var(--smp-cream);
   color: var(--smp-red-deep);
-  font-family: "SMP Roboto Condensed", "SMP Roboto", Helvetica, Arial, sans-serif;
+  font-family: var(--smp-cond);
   font-size: 16px;
   font-weight: 700;
 }
@@ -568,7 +549,7 @@
 
 .smp-models-app .smp-drawer-id code,
 .smp-models-app .smp-endpoint-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--smp-mono);
   font-size: 12px;
   color: var(--smp-body);
   overflow-wrap: break-word;
@@ -689,7 +670,7 @@
   border-radius: 14px;
   background: #222;
   color: var(--smp-cream);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--smp-mono);
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -699,24 +680,13 @@
   .smp-models-app .smp-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .smp-models-app .smp-hero h1 {
-    font-size: 32px;
-  }
 }
 
 @media (max-width: 720px) {
-  .smp-models-app .smp-hero {
-    padding: 20px 16px 16px;
-    border-radius: 14px;
-  }
-
-  .smp-models-app .smp-hero h1 {
-    font-size: 30px;
-  }
-
   .smp-models-app .smp-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+    border-radius: 14px;
   }
 
   .smp-models-app .smp-stats dd {
