@@ -4,7 +4,7 @@ Tags: ai, models, openai, directory, seo
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,10 @@ No. Both sources are public and do not need a key.
 `wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
 
 == Changelog ==
+
+= 1.0.8 =
+* Removed the Region column from the directory table. Endpoint regions stay in the detail drawer.
+* Removed the fold-down chevron. Compare endpoints in the drawer, or switch to the Endpoints view.
 
 = 1.0.7 =
 * The Model column header and the title, lab, and ID stay left-aligned. They are only centered vertically in the row.

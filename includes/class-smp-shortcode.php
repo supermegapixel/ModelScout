@@ -192,7 +192,6 @@ class SMP_Shortcode {
                 <p class="smp-count" id="smp-count" aria-live="polite">Loading the catalog…</p>
                 <div class="smp-cols" aria-hidden="true">
                     <span>Model</span>
-                    <span>Region</span>
                     <span>Context</span>
                     <span>Released</span>
                     <span>Input</span>

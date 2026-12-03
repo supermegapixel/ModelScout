@@ -26,7 +26,6 @@
   var view = "models";
   var activeCat = "all";
   var chips = { free: false, context: false, vision: false, reasoning: false };
-  var expanded = new Set();
   var detailsCache = null;
   var detailsLoading = null;
   var currentModelId = "";
@@ -186,35 +185,11 @@
     return badge;
   }
 
-  function chevron() {
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 16 16");
-    svg.setAttribute("class", "smp-chevron");
-    svg.setAttribute("aria-hidden", "true");
-    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", "M6 3.5 10.5 8 6 12.5");
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "1.8");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
-    svg.appendChild(path);
-    return svg;
-  }
-
   function buildRow(model) {
     var article = el("article", "smp-row");
     article.dataset.id = model.id || "";
     var idWrap = el("div", "smp-row-id");
     var count = (model.endpoints || []).length;
-    if (count >= 2) {
-      var toggle = el("button", "smp-expand");
-      toggle.type = "button";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.setAttribute("aria-label", "Expand the " + count + " providers serving " + (model.name || model.id || "this model"));
-      toggle.appendChild(chevron());
-      idWrap.appendChild(toggle);
-    }
     idWrap.appendChild(badgeFor(model.lab || (model.providers || [])[0], model.lab || model.name));
     var button = el("button", "smp-open");
     button.type = "button";
@@ -239,7 +214,6 @@
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
-    facts.appendChild(factCell(model.region ? String(model.region) : "—", "smp-region"));
     facts.appendChild(factCell(formatContext(model.context), "smp-context"));
     facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
     article.appendChild(facts);
@@ -275,7 +249,6 @@
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
-    facts.appendChild(factCell(endpoint.region ? String(endpoint.region) : "—", "smp-region"));
     facts.appendChild(factCell(formatContext(endpoint.context || model.context), "smp-context"));
     facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
     article.appendChild(facts);
@@ -288,44 +261,6 @@
     copy.setAttribute("data-copy", endpoint.id || model.copy_id || model.id || "");
     article.appendChild(copy);
     return article;
-  }
-
-  function buildSubs(model) {
-    var wrap = el("div", "smp-subs");
-    (model.endpoints || []).forEach(function (endpoint) {
-      var row = el("div", "smp-subrow");
-      var idWrap = el("div", "smp-row-id");
-      idWrap.appendChild(badgeFor(endpoint.provider, endpoint.provider));
-      var button = el("button", "smp-open");
-      button.type = "button";
-      var title = el("span", "smp-name", endpoint.provider || "Provider");
-      title.title = title.textContent;
-      button.appendChild(title);
-      if (endpoint.id) {
-        var idText = el("span", "smp-id-text", endpoint.id);
-        idText.title = endpoint.id;
-        button.appendChild(idText);
-      }
-      idWrap.appendChild(button);
-      row.appendChild(idWrap);
-      var facts = el("div", "smp-facts");
-      facts.appendChild(factCell(endpoint.region ? String(endpoint.region) : "—", "smp-region"));
-      facts.appendChild(factCell(formatContext(endpoint.context || model.context), "smp-context"));
-      facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
-      row.appendChild(facts);
-      var prices = el("div", "smp-prices");
-      prices.appendChild(priceEl(endpoint.input, endpoint.unit || model.unit));
-      prices.appendChild(priceEl(endpoint.output, endpoint.unit || model.unit));
-      row.appendChild(prices);
-      var copy = el("button", "smp-copy", "Copy ID");
-      copy.type = "button";
-      copy.setAttribute("data-copy", endpoint.id || "");
-      row.appendChild(copy);
-      row.dataset.id = model.id || "";
-      row.dataset.endpoint = endpoint.id || "";
-      wrap.appendChild(row);
-    });
-    return wrap;
   }
 
   function uiState() {
@@ -483,13 +418,6 @@
         fragment.appendChild(buildEndpointRow(item.model, item.endpoint));
       } else {
         fragment.appendChild(buildRow(item));
-        if (expanded.has(item.id)) {
-          var toggle = fragment.lastChild && fragment.lastChild.querySelector(".smp-expand");
-          if (toggle) {
-            toggle.setAttribute("aria-expanded", "true");
-          }
-          fragment.appendChild(buildSubs(item));
-        }
       }
     }
     listEl.appendChild(fragment);
@@ -1044,38 +972,7 @@
     }, 1400);
   }
 
-  function toggleExpand(button) {
-    var row = button.closest(".smp-row");
-    if (!row) {
-      return;
-    }
-    var id = row.dataset.id;
-    var open = button.getAttribute("aria-expanded") === "true";
-    if (open) {
-      expanded.delete(id);
-      button.setAttribute("aria-expanded", "false");
-      var next = row.nextElementSibling;
-      if (next && next.classList.contains("smp-subs")) {
-        next.remove();
-      }
-      return;
-    }
-    expanded.add(id);
-    button.setAttribute("aria-expanded", "true");
-    var model = byId.get(id);
-    if (model) {
-      row.insertAdjacentElement("afterend", buildSubs(model));
-    }
-  }
-
   root.addEventListener("click", function (event) {
-    var expand = event.target.closest(".smp-expand");
-    if (expand) {
-      event.preventDefault();
-      event.stopPropagation();
-      toggleExpand(expand);
-      return;
-    }
     var viewBtn = event.target.closest(".smp-view-btn");
     if (viewBtn) {
       view = viewBtn.getAttribute("data-view") === "endpoints" ? "endpoints" : "models";
@@ -1130,7 +1027,7 @@
     }
     var opener = event.target.closest(".smp-open");
     if (opener) {
-      var row = opener.closest(".smp-row, .smp-subrow");
+      var row = opener.closest(".smp-row");
       if (row && row.dataset.id) {
         openDrawer(row.dataset.id, true, row.dataset.endpoint || "");
       }

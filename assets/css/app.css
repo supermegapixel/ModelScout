@@ -331,28 +331,6 @@
   color: #fff;
 }
 
-.smp-models-app .smp-expand {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-right: 2px;
-  border: 1px solid var(--smp-line);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--smp-ink);
-  cursor: pointer;
-}
-
-.smp-models-app .smp-chevron {
-  width: 14px;
-  height: 14px;
-}
-
-.smp-models-app .smp-expand[aria-expanded="true"] .smp-chevron {
-  transform: rotate(90deg);
-}
-
 .smp-models-app .smp-ep-count,
 .smp-models-app .smp-provider-badge {
   display: inline-block;
@@ -392,20 +370,6 @@
   padding: 8px 16px;
   font-weight: 700;
   cursor: pointer;
-}
-
-.smp-models-app .smp-subrow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px 54px 72px 72px 72px 84px;
-  gap: 8px 10px;
-  align-items: center;
-  height: 48px;
-  min-height: 48px;
-  max-height: 48px;
-  padding: 0 8px 0 46px;
-  box-sizing: border-box;
-  border-bottom: 1px solid var(--smp-line);
-  background: #fbf8f3;
 }
 
 .smp-models-app .smp-table tr.is-current {
@@ -461,7 +425,7 @@
 .smp-models-app .smp-cols,
 .smp-models-app .smp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px 54px 72px 72px 72px 84px;
+  grid-template-columns: minmax(0, 1fr) 64px 80px 80px 80px 84px;
   gap: 8px 10px;
   align-items: center;
 }
@@ -496,8 +460,7 @@
   justify-self: center;
 }
 
-.smp-models-app .smp-row > .smp-copy,
-.smp-models-app .smp-subrow > .smp-copy {
+.smp-models-app .smp-row > .smp-copy {
   display: inline-flex;
   align-items: center;
   height: 28px;
@@ -511,13 +474,6 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
-}
-
-.smp-models-app .smp-region {
-  color: var(--smp-body);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
 }
 
 .smp-models-app .smp-list {
@@ -897,8 +853,7 @@
     display: none;
   }
 
-  .smp-models-app .smp-row,
-  .smp-models-app .smp-subrow {
+  .smp-models-app .smp-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "id copy"
@@ -921,25 +876,9 @@
     max-width: 100%;
   }
 
-  .smp-models-app .smp-subrow {
-    padding-left: 8px;
-  }
-
   .smp-models-app .smp-row-id {
     grid-area: id;
   }
-
-  .smp-models-app .smp-subrow .smp-row-id,
-  .smp-models-app .smp-subrow .smp-copy,
-  .smp-models-app .smp-subrow .smp-facts,
-  .smp-models-app .smp-subrow .smp-prices {
-    grid-area: auto;
-  }
-
-  .smp-models-app .smp-subrow .smp-row-id { grid-area: id; }
-  .smp-models-app .smp-subrow .smp-copy { grid-area: copy; justify-self: end; }
-  .smp-models-app .smp-subrow .smp-facts { grid-area: facts; }
-  .smp-models-app .smp-subrow .smp-prices { grid-area: prices; }
 
   .smp-models-app .smp-facts {
     display: flex;

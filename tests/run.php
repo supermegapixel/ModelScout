@@ -270,7 +270,7 @@ smp_ok(! str_contains($html, 'No models match those filters.'), 'old empty filte
 $css = (string) file_get_contents($root . '/assets/css/app.css');
 $js  = (string) file_get_contents($root . '/assets/js/app.js');
 smp_ok(str_contains($html, '<span>Model</span>'), 'model column header is present');
-smp_ok(str_contains($html, '<span>Region</span>'), 'region column header is present');
+smp_ok(! str_contains($html, '<span>Region</span>'), 'region column header is gone');
 smp_ok(str_contains($html, '<span>Context</span>'), 'context column header is present');
 smp_ok(str_contains($html, '<span>Released</span>'), 'released column header is present');
 smp_ok(str_contains($html, '<span>Input</span>'), 'input column header is present');
@@ -286,6 +286,11 @@ smp_ok((bool) preg_match('/\.smp-cols > span:first-child \{[^}]*text-align: left
 smp_ok((bool) preg_match('/\.smp-open \{[^}]*justify-content: flex-start/', $css), 'model title, lab, and ID stay left aligned');
 smp_ok((bool) preg_match('/\.smp-open \{[^}]*align-items: center/', $css), 'model title, lab, and ID are vertically centered');
 smp_ok((bool) preg_match('/\.smp-cols > span:not\(:first-child\) \{[^}]*text-align: center/', $css), 'other column headers are centered');
+smp_ok(str_contains($css, 'minmax(0, 1fr) 64px 80px 80px 80px 84px'), 'six-column grid gives the extra width to Model');
+smp_ok(str_contains($css, 'height: 48px'), 'directory rows stay 48px');
+smp_ok(! str_contains($css, '.smp-expand') && ! str_contains($css, '.smp-subrow') && ! str_contains($css, '.smp-chevron'), 'expand chevron and sub-row CSS are gone');
+smp_ok(! str_contains($js, 'smp-expand') && ! str_contains($js, 'smp-subrow'), 'expand chevron and sub-row JS are gone');
+smp_ok(str_contains((string) file_get_contents($root . '/includes/class-smp-shortcode.php'), "endpoint['region']"), 'drawer still renders endpoint region');
 $logo_map = SMP_Logos::map();
 $logo_ids = array_values(array_unique($logo_map));
 smp_ok(count($logo_ids) >= 80, 'at least 80 SVG logos are bundled');
