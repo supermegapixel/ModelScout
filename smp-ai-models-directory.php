@@ -3,7 +3,7 @@
  * Plugin Name: SuperMegaPixel AI Models Directory
  * Plugin URI: https://supermegapixel.com/models/
  * Description: A live directory of AI models — price, context, and provider endpoints — embedded with [smp_ai_models]. Syncs from OpenRouter and LiteLLM. No API key required.
- * Version: 1.0.8
+ * Version: 1.0.9
  * Author: SuperMegaPixel
  * Author URI: https://supermegapixel.com
  * License: GPL-2.0-or-later
@@ -19,7 +19,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('SMP_AI_MODELS_VERSION', '1.0.8');
+define('SMP_AI_MODELS_VERSION', '1.0.9');
 define('SMP_AI_MODELS_FILE', __FILE__);
 define('SMP_AI_MODELS_DIR', plugin_dir_path(__FILE__));
 

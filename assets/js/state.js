@@ -12,7 +12,7 @@
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   var PAGE = 80;
-  var WINDOW = 1000;
+  var WINDOW = 250;
   var SORTS = { popular: 1, cheapest: 1, output: 1, context: 1, released: 1, name: 1 };
 
   function normalizeSort(value) {
