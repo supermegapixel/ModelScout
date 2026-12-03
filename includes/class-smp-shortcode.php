@@ -10,11 +10,23 @@ if (! defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/class-smp-logos.php';
+if (! class_exists('SMP_Options')) {
+    require_once __DIR__ . '/class-smp-options.php';
+}
 
 class SMP_Shortcode {
 
     /** @var bool */
     private static $preload_printed = false;
+
+    /** @var int */
+    private static $seq = 0;
+
+    /** @var string */
+    private static $instance = 'smp-inst-1';
+
+    /** @var string */
+    private static $prompt = 'Summarize the key takeaways from this product brief.';
 
     public static function register(): void {
         add_shortcode('smp_ai_models', array(self::class, 'render'));
@@ -76,18 +88,41 @@ class SMP_Shortcode {
      * @param array<string, string>|string $atts
      */
     public static function render($atts = array()): string {
-        unset($atts);
+        $atts = is_array($atts) ? $atts : array();
         if (! defined('SMP_PREVIEW')) {
             wp_enqueue_style('smp-ai-models');
             wp_enqueue_script('smp-ai-models');
         }
-        return self::html(SMP_Catalog::load());
+        return self::html(SMP_Catalog::load(), SMP_Options::resolve($atts));
     }
 
     /**
      * @param array<string, mixed> $catalog
+     * @param array<string, mixed>|null $settings
      */
-    public static function html(array $catalog): string {
+    public static function html(array $catalog, ?array $settings = null): string {
+        $opt = is_array($settings) ? $settings : SMP_Options::get();
+        self::$seq++;
+        self::$instance = 'smp-inst-' . self::$seq;
+        self::$prompt = (string) ($opt['snippet_prompt'] ?? self::$prompt);
+        $iid = self::$instance;
+        $columns = isset($opt['columns']) && is_array($opt['columns']) ? $opt['columns'] : SMP_Options::column_keys();
+        $show = static function (string $key) use ($opt): bool {
+            return ! empty($opt[$key]);
+        };
+        $classes = array('smp-models-app');
+        if (($opt['font'] ?? 'bundled') === 'inherit') {
+            $classes[] = 'is-font-inherit';
+        } elseif (($opt['font'] ?? 'bundled') === 'system') {
+            $classes[] = 'is-font-system';
+        }
+        if (empty($opt['sticky'])) {
+            $classes[] = 'is-toolbar-static';
+        }
+        $active_view = ($opt['view'] ?? 'models') === 'endpoints' ? 'endpoints' : 'models';
+        $active_sort = (string) ($opt['sort'] ?? 'popular');
+        $active_cat = (string) ($opt['lock_cat'] ?? 'all');
+        $lock_free = ! empty($opt['lock_free']);
         $stats    = is_array($catalog['stats'] ?? null) ? $catalog['stats'] : array();
         $models   = is_array($catalog['models'] ?? null) ? $catalog['models'] : array();
         $labs     = is_array($catalog['labs'] ?? null) ? $catalog['labs'] : array();
@@ -104,7 +139,8 @@ class SMP_Shortcode {
 
         ob_start();
         ?>
-        <div class="smp-models-app" data-smp-models>
+        <div class="<?php echo esc_attr(implode(' ', $classes)); ?>" data-smp-models data-instance="<?php echo esc_attr($iid); ?>" style="<?php echo esc_attr(SMP_Options::inline_style($opt)); ?>">
+            <?php if ($show('show_stats')) : ?>
             <dl class="smp-stats">
                 <div><dt>Models</dt><dd><?php echo esc_html(number_format((int) ($stats['models'] ?? 0))); ?></dd></div>
                 <div><dt>Endpoints</dt><dd><?php echo esc_html(number_format((int) ($stats['endpoints'] ?? 0))); ?></dd></div>
@@ -119,6 +155,7 @@ class SMP_Shortcode {
                 </div>
                 <div><dt>Updated</dt><dd class="smp-stat-time"><?php echo esc_html($updated); ?></dd></div>
             </dl>
+            <?php endif; ?>
 
             <?php echo self::preload_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <noscript>
@@ -129,34 +166,47 @@ class SMP_Shortcode {
             <?php if (! $models) : ?>
                 <p class="smp-empty">The catalog is not on disk yet. Open Settings → AI Models and run Sync now, or wait for the six-hour refresh.</p>
             <?php else : ?>
+                <?php if ($show('show_tabs')) : ?>
                 <div class="smp-tabs" role="tablist" aria-label="Model category">
                     <?php foreach (self::tabs() as $key => $label) : ?>
-                        <?php $count = $key === 'all' ? (int) ($stats['models'] ?? 0) : (int) ($counts[$key] ?? 0); ?>
-                        <button type="button" class="smp-tab<?php echo $key === 'all' ? ' is-active' : ''; ?>" role="tab" data-cat="<?php echo esc_attr($key); ?>" aria-selected="<?php echo $key === 'all' ? 'true' : 'false'; ?>">
+                        <?php
+                        if ($active_cat !== 'all' && $key !== $active_cat && $key !== 'all') {
+                            continue;
+                        }
+                        $count = $key === 'all' ? (int) ($stats['models'] ?? 0) : (int) ($counts[$key] ?? 0);
+                        $on = $key === $active_cat || ($active_cat === 'all' && $key === 'all');
+                        ?>
+                        <button type="button" class="smp-tab<?php echo $on ? ' is-active' : ''; ?>" role="tab" data-cat="<?php echo esc_attr($key); ?>" aria-selected="<?php echo $on ? 'true' : 'false'; ?>">
                             <?php echo esc_html($label); ?>
                             <span class="smp-tab-count" data-count-for="<?php echo esc_attr($key); ?>"><?php echo esc_html(number_format($count)); ?></span>
                         </button>
                     <?php endforeach; ?>
                 </div>
+                <?php endif; ?>
 
                 <div class="smp-toolbar">
                     <div class="smp-view" role="group" aria-label="Catalog grouping">
-                        <button type="button" class="smp-view-btn is-active" data-view="models" aria-pressed="true">Models</button>
-                        <button type="button" class="smp-view-btn" data-view="endpoints" aria-pressed="false">Endpoints</button>
+                        <button type="button" class="smp-view-btn<?php echo $active_view === 'models' ? ' is-active' : ''; ?>" data-view="models" aria-pressed="<?php echo $active_view === 'models' ? 'true' : 'false'; ?>">Models</button>
+                        <button type="button" class="smp-view-btn<?php echo $active_view === 'endpoints' ? ' is-active' : ''; ?>" data-view="endpoints" aria-pressed="<?php echo $active_view === 'endpoints' ? 'true' : 'false'; ?>">Endpoints</button>
                     </div>
+                    <?php if ($show('show_search')) : ?>
                     <label class="smp-search">
                         <span class="smp-sr">Search models</span>
-                        <input type="search" id="smp-model-search" placeholder="Search models, labs, providers, or IDs" autocomplete="off" />
+                        <input type="search" id="<?php echo esc_attr($iid); ?>-search" placeholder="Search models, labs, providers, or IDs" autocomplete="off" />
                     </label>
+                    <?php endif; ?>
+                    <?php if ($show('show_filters') && $show('show_chips')) : ?>
                     <div class="smp-chips" role="group" aria-label="Filters">
-                        <button type="button" class="smp-chip" data-filter="free" aria-pressed="false">Free</button>
+                        <button type="button" class="smp-chip<?php echo $lock_free ? ' is-on' : ''; ?>" data-filter="free" aria-pressed="<?php echo $lock_free ? 'true' : 'false'; ?>">Free</button>
                         <button type="button" class="smp-chip" data-filter="context" aria-pressed="false">1M+ context</button>
                         <button type="button" class="smp-chip" data-filter="vision" aria-pressed="false">Vision</button>
                         <button type="button" class="smp-chip" data-filter="reasoning" aria-pressed="false">Reasoning</button>
                     </div>
+                    <?php endif; ?>
+                    <?php if ($show('show_filters') && $show('show_labs')) : ?>
                     <label class="smp-select">
                         <span class="smp-sr">Lab</span>
-                        <select id="smp-lab" aria-label="Lab">
+                        <select id="<?php echo esc_attr($iid); ?>-lab" aria-label="Lab">
                             <option value="">All labs</option>
                             <?php foreach ($labs as $lab) : ?>
                                 <?php if (! is_array($lab) || empty($lab['name'])) { continue; } ?>
@@ -164,53 +214,68 @@ class SMP_Shortcode {
                             <?php endforeach; ?>
                         </select>
                     </label>
+                    <?php endif; ?>
+                    <?php if ($show('show_filters') && $show('show_providers')) : ?>
                     <label class="smp-select">
                         <span class="smp-sr">Provider</span>
-                        <select id="smp-provider" aria-label="Provider">
+                        <select id="<?php echo esc_attr($iid); ?>-provider" aria-label="Provider">
                             <option value="">All providers</option>
                         </select>
                     </label>
+                    <?php endif; ?>
+                    <?php if ($show('show_filters') && $show('show_regions')) : ?>
                     <label class="smp-select">
                         <span class="smp-sr">Region</span>
-                        <select id="smp-region-filter" aria-label="Region">
+                        <select id="<?php echo esc_attr($iid); ?>-region" aria-label="Region">
                             <option value="">All regions</option>
                         </select>
                     </label>
+                    <?php endif; ?>
+                    <?php if ($show('show_sort')) : ?>
                     <label class="smp-select">
                         <span class="smp-sr">Sort</span>
-                        <select id="smp-sort" aria-label="Sort">
-                            <option value="popular">Popular</option>
-                            <option value="cheapest">Cheapest input</option>
-                            <option value="output">Cheapest output</option>
-                            <option value="context">Largest context</option>
-                            <option value="released">Newest</option>
-                            <option value="name">A–Z</option>
+                        <select id="<?php echo esc_attr($iid); ?>-sort" aria-label="Sort">
+                            <?php foreach (array(
+                                'popular' => 'Popular',
+                                'cheapest' => 'Cheapest input',
+                                'output' => 'Cheapest output',
+                                'context' => 'Largest context',
+                                'released' => 'Newest',
+                                'name' => 'A–Z',
+                            ) as $value => $label) : ?>
+                                <option value="<?php echo esc_attr($value); ?>"<?php echo $active_sort === $value ? ' selected' : ''; ?>><?php echo esc_html($label); ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </label>
+                    <?php endif; ?>
                 </div>
 
-                <p class="smp-count" id="smp-count" aria-live="polite">Loading the catalog…</p>
+                <p class="smp-count" id="<?php echo esc_attr($iid); ?>-count" aria-live="polite">Loading the catalog…</p>
                 <div class="smp-cols" aria-hidden="true">
                     <span>Model</span>
-                    <span>Context</span>
-                    <span>Released</span>
-                    <span>Input</span>
-                    <span>Output</span>
-                    <span>ID</span>
+                    <?php
+                    $heads = array('context' => 'Context', 'released' => 'Released', 'input' => 'Input', 'output' => 'Output', 'id' => 'ID');
+                    foreach ($heads as $key => $label) :
+                        if (! in_array($key, $columns, true)) {
+                            continue;
+                        }
+                        ?>
+                        <span><?php echo esc_html($label); ?></span>
+                    <?php endforeach; ?>
                 </div>
-                <div class="smp-skeleton" id="smp-skeleton" aria-hidden="true">
+                <div class="smp-skeleton" id="<?php echo esc_attr($iid); ?>-skeleton" aria-hidden="true">
                     <?php for ($i = 0; $i < 6; $i++) : ?>
                         <div class="smp-skel"></div>
                     <?php endfor; ?>
                 </div>
-                <p class="smp-load-error" id="smp-load-error" hidden>The model list didn’t load. <button type="button" id="smp-retry">Try again</button></p>
-                <div class="smp-list" id="smp-list" aria-busy="true"></div>
+                <p class="smp-load-error" id="<?php echo esc_attr($iid); ?>-error" hidden>The model list didn’t load. <button type="button" class="smp-retry" id="<?php echo esc_attr($iid); ?>-retry">Try again</button></p>
+                <div class="smp-list" id="<?php echo esc_attr($iid); ?>-list" aria-busy="true"></div>
                 <div class="smp-list-foot">
-                    <div id="smp-more-sentinel" class="smp-sentinel" hidden></div>
-                    <button type="button" class="smp-more" id="smp-more" hidden>Load more</button>
+                    <div id="<?php echo esc_attr($iid); ?>-sentinel" class="smp-sentinel" hidden></div>
+                    <button type="button" class="smp-more" id="<?php echo esc_attr($iid); ?>-more" hidden>Load more</button>
                 </div>
-                <p class="smp-empty" id="smp-empty" hidden>No intelligent life found.</p>
-                <section class="smp-seo" id="smp-seo">
+                <p class="smp-empty" id="<?php echo esc_attr($iid); ?>-empty" hidden><?php echo esc_html((string) ($opt['empty_text'] ?? 'No intelligent life found.')); ?></p>
+                <section class="smp-seo" id="<?php echo esc_attr($iid); ?>-seo">
                     <h2>Sample of the catalog</h2>
                     <p><?php echo esc_html(sprintf('Twelve of %s models. The full comparison loads in the browser.', number_format(count($models)))); ?></p>
                     <ol>
@@ -228,19 +293,28 @@ class SMP_Shortcode {
                 </section>
             <?php endif; ?>
 
-            <script type="application/json" id="smp-models-config"><?php echo self::json_encode(array(
+            <script type="application/json" class="smp-models-config" id="<?php echo esc_attr($iid); ?>-config"><?php echo self::json_encode(array(
                 'indexUrl'   => (string) ($payload['index'] ?? ''),
                 'catalogUrl' => (string) ($payload['full'] ?? $catalog_url),
                 'detailsUrl' => (string) ($payload['details'] ?? ''),
                 'logoSprite' => SMP_Logos::sprite_url(),
                 'logos'      => SMP_Logos::map(),
+                'page'       => (int) ($opt['page'] ?? 80),
+                'window'     => (int) ($opt['window'] ?? 250),
+                'view'       => $active_view,
+                'sort'       => $active_sort,
+                'syncUrl'    => ! empty($opt['sync_url']) && self::$seq === 1,
+                'columns'    => array_values($columns),
+                'lockCat'    => $active_cat,
+                'lockFree'   => $lock_free,
+                'snippet'    => self::$prompt,
             )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
 
-            <div class="smp-drawer-root smp-models-app" id="smp-drawer-root" <?php echo $open ? '' : 'hidden'; ?>>
+            <div class="smp-drawer-root <?php echo esc_attr(implode(' ', $classes)); ?>" id="<?php echo esc_attr($iid); ?>-drawer" style="<?php echo esc_attr(SMP_Options::inline_style($opt)); ?>" <?php echo $open ? '' : 'hidden'; ?>>
                 <div class="smp-overlay" data-close-drawer></div>
-                <div class="smp-drawer" role="dialog" aria-modal="true" aria-labelledby="smp-drawer-title">
+                <div class="smp-drawer" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr($iid); ?>-title">
                     <button type="button" class="smp-drawer-close" data-close-drawer>Close</button>
-                    <div id="smp-drawer-body">
+                    <div id="<?php echo esc_attr($iid); ?>-drawer-body">
                         <?php if ($open) : ?>
                             <?php echo self::drawer_html($open); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <?php endif; ?>
@@ -284,7 +358,7 @@ class SMP_Shortcode {
         ob_start();
         ?>
         <p class="smp-drawer-kicker"><?php echo SMP_Logos::markup((string) ($model['lab'] ?? ''), 'smp-logo smp-logo-inline'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html((string) ($model['lab'] ?? '')); ?> · <?php echo esc_html(self::category_label((string) ($model['category'] ?? 'chat'))); ?></p>
-        <h2 id="smp-drawer-title"><?php echo esc_html((string) ($model['name'] ?? '')); ?></h2>
+        <h2 id="<?php echo esc_attr(self::$instance); ?>-title"><?php echo esc_html((string) ($model['name'] ?? '')); ?></h2>
         <p class="smp-drawer-id"><code><?php echo esc_html((string) ($model['copy_id'] ?? '')); ?></code>
             <button type="button" class="smp-copy" data-copy="<?php echo esc_attr((string) ($model['copy_id'] ?? '')); ?>">Copy ID</button>
         </p>
@@ -358,8 +432,8 @@ class SMP_Shortcode {
 
         <h3>OpenAI-compatible snippet</h3>
         <div class="smp-code">
-            <button type="button" class="smp-copy smp-copy-tiny" data-copy-target="smp-snippet">Copy</button>
-            <pre id="smp-snippet"><?php echo esc_html(self::snippet($model)); ?></pre>
+            <button type="button" class="smp-copy smp-copy-tiny" data-copy-target="<?php echo esc_attr(self::$instance); ?>-snippet">Copy</button>
+            <pre id="<?php echo esc_attr(self::$instance); ?>-snippet"><?php echo esc_html(self::snippet($model)); ?></pre>
         </div>
         <?php
         return (string) ob_get_clean();
@@ -386,6 +460,7 @@ class SMP_Shortcode {
             ? ''
             : "// This id is not on OpenRouter. Point baseURL at that provider's OpenAI-compatible API.\n";
         $category = (string) ($model['category'] ?? 'chat');
+        $prompt = self::snippet_prompt_literal();
 
         if ($category === 'embedding') {
             return $note . <<<JS
@@ -414,10 +489,19 @@ const client = new OpenAI({
 const completion = await client.chat.completions.create({
   model: "{$id}",
   messages: [
-    { role: "user", content: "Draft a product headline for a SuperMegaPixel client." },
+    { role: "user", content: "{$prompt}" },
   ],
 });
 JS;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $models
+     * @return array<string, mixed>|null
+     */
+    private static function snippet_prompt_literal(): string {
+        $prompt = self::$prompt !== '' ? self::$prompt : 'Summarize the key takeaways from this product brief.';
+        return str_replace(array('\\', '"', "\n", "\r"), array('\\\\', '\\"', ' ', ' '), $prompt);
     }
 
     /**

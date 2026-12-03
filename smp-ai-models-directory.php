@@ -3,7 +3,7 @@
  * Plugin Name: SuperMegaPixel AI Models Directory
  * Plugin URI: https://supermegapixel.com/models/
  * Description: A live directory of AI models — price, context, and provider endpoints — embedded with [smp_ai_models]. Syncs from OpenRouter and LiteLLM. No API key required.
- * Version: 1.0.9
+ * Version: 1.1.0
  * Author: SuperMegaPixel
  * Author URI: https://supermegapixel.com
  * License: GPL-2.0-or-later
@@ -19,10 +19,11 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('SMP_AI_MODELS_VERSION', '1.0.9');
+define('SMP_AI_MODELS_VERSION', '1.1.0');
 define('SMP_AI_MODELS_FILE', __FILE__);
 define('SMP_AI_MODELS_DIR', plugin_dir_path(__FILE__));
 
+require_once SMP_AI_MODELS_DIR . 'includes/class-smp-options.php';
 require_once SMP_AI_MODELS_DIR . 'includes/class-smp-normalizer.php';
 require_once SMP_AI_MODELS_DIR . 'includes/class-smp-catalog.php';
 require_once SMP_AI_MODELS_DIR . 'includes/class-smp-sync.php';
@@ -43,21 +44,13 @@ add_filter(
 
 add_action('smp_ai_models_sync_event', array('SMP_Sync', 'run'));
 
-add_action(
-    'init',
-    static function (): void {
-        if (! wp_next_scheduled('smp_ai_models_sync_event')) {
-            wp_schedule_event(time() + 90, 'smp_six_hours', 'smp_ai_models_sync_event');
-        }
-    }
-);
+add_action('init', array('SMP_Options', 'ensure_schedule'));
+add_action('init', array('SMP_Options', 'register'));
 
 register_activation_hook(
     __FILE__,
     static function (): void {
-        if (! wp_next_scheduled('smp_ai_models_sync_event')) {
-            wp_schedule_event(time() + 90, 'smp_six_hours', 'smp_ai_models_sync_event');
-        }
+        SMP_Options::ensure_schedule();
     }
 );
 

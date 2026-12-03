@@ -75,7 +75,7 @@ class SMP_Sync {
                 'redirection' => 3,
                 'headers'     => array(
                     'Accept'     => 'application/json',
-                    'User-Agent' => 'SuperMegaPixel-AI-Models-Directory/' . SMP_AI_MODELS_VERSION . '; https://supermegapixel.com',
+                    'User-Agent' => SMP_Options::user_agent(),
                 ),
             )
         );

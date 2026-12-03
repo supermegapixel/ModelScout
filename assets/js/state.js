@@ -225,13 +225,21 @@
     return shown < total && shown < limit;
   }
 
-  function raiseWindow(limit) {
-    return limit + WINDOW;
+  function raiseWindow(limit, step) {
+    var add = Number(step);
+    if (!add || add < 1) {
+      add = WINDOW;
+    }
+    return limit + add;
   }
 
-  function loadMoreLabel(shown, total) {
+  function loadMoreLabel(shown, total, step) {
+    var size = Number(step);
+    if (!size || size < 1) {
+      size = WINDOW;
+    }
     var remaining = Math.max(0, total - shown);
-    var next = Math.min(WINDOW, remaining);
+    var next = Math.min(size, remaining);
     return "Load next " + next.toLocaleString("en-US") + " (" + remaining.toLocaleString("en-US") + " remaining)";
   }
 

@@ -346,10 +346,9 @@ class SMP_Updater {
         if ($token === null) {
             $token = self::token();
         }
-        $version = defined('SMP_AI_MODELS_VERSION') ? SMP_AI_MODELS_VERSION : '1.0.9';
         $headers = array(
             'Accept'     => 'application/vnd.github+json',
-            'User-Agent' => 'SuperMegaPixel-AI-Models-Directory/' . $version,
+            'User-Agent' => class_exists('SMP_Options') ? SMP_Options::user_agent() : 'ModelScout/' . (defined('SMP_AI_MODELS_VERSION') ? SMP_AI_MODELS_VERSION : '1.1.0'),
         );
         if ($token !== '') {
             $headers['Authorization'] = 'Bearer ' . $token;

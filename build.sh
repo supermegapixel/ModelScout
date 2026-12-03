@@ -31,7 +31,7 @@ $css = preg_replace("/\\s+/", " ", $css);
 $css = preg_replace("/\\s*([{}:;,])\\s*/", "$1", $css);
 $css = str_replace(";}", "}", $css);
 $css = trim($css);
-if (!str_contains($css, "max-width:1280px") || !str_contains($css, "margin-inline:auto") || str_contains($css, ".smp-hero")) {
+if ((!str_contains($css, "max-width:1280px") && !str_contains($css, "max-width:var(--smp-max-width,1280px)")) || !str_contains($css, "margin-inline:auto") || str_contains($css, ".smp-hero")) {
     fwrite(STDERR, "Minified CSS is missing the v1.0.3 layout rules\n");
     exit(1);
 }

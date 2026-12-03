@@ -38,7 +38,7 @@
   --smp-cond: "SMP Roboto Condensed", "SMP Roboto", Helvetica, Arial, sans-serif;
   --smp-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   box-sizing: border-box;
-  max-width: 1280px;
+  max-width: var(--smp-max-width, 1280px);
   margin-inline: auto;
   color: var(--smp-body);
   font-family: var(--smp-sans);
@@ -195,7 +195,7 @@
 .smp-models-app .smp-load-error {
   margin: 8px 0 12px;
   padding: 14px 16px;
-  border: 1px solid #e3c4c4;
+  border: 1px solid var(--smp-red-line, #e3c4c4);
   border-radius: 12px;
   background: #fff7f7;
   color: var(--smp-ink);
@@ -294,13 +294,29 @@
   color: #fff;
 }
 
+.smp-models-app.is-toolbar-static .smp-toolbar {
+  position: static;
+}
+
+.smp-models-app.is-font-inherit,
+.smp-models-app.is-font-inherit .smp-drawer-kicker,
+.smp-models-app.is-font-inherit .smp-badge {
+  font-family: inherit;
+}
+
+.smp-models-app.is-font-system,
+.smp-models-app.is-font-system .smp-drawer-kicker,
+.smp-models-app.is-font-system .smp-badge {
+  font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
 .smp-models-app .smp-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   position: sticky;
-  top: 0;
+  top: var(--smp-sticky-top, 0px);
   z-index: 5;
   margin-top: 14px;
   padding: 10px 0;
@@ -425,7 +441,7 @@
 .smp-models-app .smp-cols,
 .smp-models-app .smp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 80px 80px 80px 84px;
+  grid-template-columns: var(--smp-grid, minmax(0, 1fr) 64px 80px 80px 80px 84px);
   gap: 8px 10px;
   align-items: center;
 }
@@ -638,7 +654,7 @@
   border-radius: 999px;
   padding: 7px 12px;
   color: var(--smp-red-deep);
-  border-color: #e3c4c4;
+  border-color: var(--smp-red-line, #e3c4c4);
   font-size: 13px;
 }
 

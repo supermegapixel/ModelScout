@@ -1,13 +1,25 @@
 (function () {
   "use strict";
 
-  var root = document.querySelector("[data-smp-models]");
-  if (!root || !window.SMPState) {
+  if (!window.SMPState) {
     return;
   }
-  var State = window.SMPState;
+  var nodes = document.querySelectorAll("[data-smp-models]");
+  if (!nodes.length) {
+    return;
+  }
+  nodes.forEach(function (root, index) {
+    boot(root, index === 0);
+  });
 
-  var configNode = document.getElementById("smp-models-config");
+  function boot(root, isPrimary) {
+  var State = window.SMPState;
+  var inst = root.getAttribute("data-instance") || "smp-inst-1";
+  function gid(name) {
+    return document.getElementById(inst + "-" + name);
+  }
+
+  var configNode = gid("config");
   var config = {};
   try {
     config = JSON.parse((configNode && configNode.textContent) || "{}");
@@ -21,7 +33,15 @@
   var byId = new Map();
   var filtered = [];
   var shown = 0;
-  var windowLimit = State.WINDOW;
+  var pageSize = Math.max(1, Number(config.page) || State.PAGE);
+  var windowStep = Math.max(1, Number(config.window) || State.WINDOW);
+  var windowLimit = windowStep;
+  function hasCol(name) {
+    if (!Array.isArray(config.columns)) {
+      return true;
+    }
+    return config.columns.indexOf(name) !== -1;
+  }
   var ready = false;
   var view = "models";
   var activeCat = "all";
@@ -31,18 +51,18 @@
   var currentModelId = "";
   var currentEndpoint = "";
 
-  var listEl = document.getElementById("smp-list");
-  var countEl = document.getElementById("smp-count");
-  var emptyEl = document.getElementById("smp-empty");
-  var searchEl = document.getElementById("smp-model-search");
-  var labEl = document.getElementById("smp-lab");
-  var providerEl = document.getElementById("smp-provider");
-  var regionEl = document.getElementById("smp-region-filter");
-  var sortEl = document.getElementById("smp-sort");
-  var moreBtn = document.getElementById("smp-more");
-  var sentinel = document.getElementById("smp-more-sentinel");
-  var drawerRoot = document.getElementById("smp-drawer-root");
-  var drawerBody = document.getElementById("smp-drawer-body");
+  var listEl = gid("list");
+  var countEl = gid("count");
+  var emptyEl = gid("empty");
+  var searchEl = gid("search");
+  var labEl = gid("lab");
+  var providerEl = gid("provider");
+  var regionEl = gid("region");
+  var sortEl = gid("sort");
+  var moreBtn = gid("more");
+  var sentinel = gid("sentinel");
+  var drawerRoot = gid("drawer");
+  var drawerBody = gid("drawer-body");
 
   if (drawerRoot && drawerRoot.parentNode !== document.body) {
     document.body.appendChild(drawerRoot);
@@ -214,17 +234,27 @@
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
-    facts.appendChild(factCell(formatContext(model.context), "smp-context"));
-    facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
+    if (hasCol("context")) {
+      facts.appendChild(factCell(formatContext(model.context), "smp-context"));
+    }
+    if (hasCol("released")) {
+      facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
+    }
     article.appendChild(facts);
     var prices = el("div", "smp-prices");
-    prices.appendChild(priceEl(model.input, model.unit));
-    prices.appendChild(priceEl(model.output, model.unit));
+    if (hasCol("input")) {
+      prices.appendChild(priceEl(model.input, model.unit));
+    }
+    if (hasCol("output")) {
+      prices.appendChild(priceEl(model.output, model.unit));
+    }
     article.appendChild(prices);
-    var copy = el("button", "smp-copy", "Copy ID");
-    copy.type = "button";
-    copy.setAttribute("data-copy", model.copy_id || model.id || "");
-    article.appendChild(copy);
+    if (hasCol("id")) {
+      var copy = el("button", "smp-copy", "Copy ID");
+      copy.type = "button";
+      copy.setAttribute("data-copy", model.copy_id || model.id || "");
+      article.appendChild(copy);
+    }
     return article;
   }
 
@@ -249,17 +279,27 @@
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
-    facts.appendChild(factCell(formatContext(endpoint.context || model.context), "smp-context"));
-    facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
+    if (hasCol("context")) {
+      facts.appendChild(factCell(formatContext(endpoint.context || model.context), "smp-context"));
+    }
+    if (hasCol("released")) {
+      facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
+    }
     article.appendChild(facts);
     var prices = el("div", "smp-prices");
-    prices.appendChild(priceEl(endpoint.input, endpoint.unit || model.unit));
-    prices.appendChild(priceEl(endpoint.output, endpoint.unit || model.unit));
+    if (hasCol("input")) {
+      prices.appendChild(priceEl(endpoint.input, endpoint.unit || model.unit));
+    }
+    if (hasCol("output")) {
+      prices.appendChild(priceEl(endpoint.output, endpoint.unit || model.unit));
+    }
     article.appendChild(prices);
-    var copy = el("button", "smp-copy", "Copy ID");
-    copy.type = "button";
-    copy.setAttribute("data-copy", endpoint.id || model.copy_id || model.id || "");
-    article.appendChild(copy);
+    if (hasCol("id")) {
+      var copy = el("button", "smp-copy", "Copy ID");
+      copy.type = "button";
+      copy.setAttribute("data-copy", endpoint.id || model.copy_id || model.id || "");
+      article.appendChild(copy);
+    }
     return article;
   }
 
@@ -435,7 +475,7 @@
     if (moreBtn) {
       moreBtn.hidden = !capped;
       if (capped) {
-        moreBtn.textContent = State.loadMoreLabel(shown, total);
+        moreBtn.textContent = State.loadMoreLabel(shown, total, windowStep);
       }
     }
     if (sentinel) {
@@ -455,8 +495,8 @@
       node.textContent = (counts[key] || 0).toLocaleString("en-US");
     });
     filtered = compute(state);
-    windowLimit = State.WINDOW;
-    shown = Math.min(State.PAGE, filtered.length, windowLimit);
+    windowLimit = windowStep;
+    shown = Math.min(pageSize, filtered.length, windowLimit);
     paint(true);
     if (!skipUrl) {
       syncUrl("replace");
@@ -468,7 +508,7 @@
       updateMore();
       return;
     }
-    shown = Math.min(filtered.length, windowLimit, shown + State.PAGE);
+    shown = Math.min(filtered.length, windowLimit, shown + pageSize);
     paint(false);
   }
 
@@ -476,11 +516,14 @@
     if (shown >= filtered.length) {
       return;
     }
-    windowLimit = State.raiseWindow(windowLimit);
+    windowLimit = State.raiseWindow(windowLimit, windowStep);
     autoLoad();
   }
 
   function syncUrl(mode) {
+    if (!isPrimary || config.syncUrl === false) {
+      return;
+    }
     var url = new URL(window.location.href);
     State.writeParams(url.searchParams, uiState());
     if (currentModelId && drawerRoot && !drawerRoot.hidden) {
@@ -562,39 +605,59 @@
         }
       });
     });
-    var params = State.parseParams(new URL(window.location.href).searchParams);
+    var bootState = readState();
+    var params = bootState.parsed;
     fillSelect(labEl, "All labs", catalog.labs || [], params.lab);
     fillSelect(providerEl, "All providers", catalog.providers || [], params.provider);
     fillSelect(regionEl, "All regions", catalog.regions || deriveRegions(models), params.region);
     setControls(params);
-    var skeleton = document.getElementById("smp-skeleton");
+    var skeleton = gid("skeleton");
     if (skeleton) {
       skeleton.hidden = true;
     }
-    var seo = document.getElementById("smp-seo");
+    var seo = gid("seo");
     if (seo) {
       seo.hidden = true;
     }
-    var error = document.getElementById("smp-load-error");
+    var error = gid("error");
     if (error) {
       error.hidden = true;
     }
     ready = true;
     apply(true);
     syncUrl("replace");
-    var initial = new URL(window.location.href).searchParams.get("model");
+    var initial = bootState.followUrl ? bootState.search.get("model") : "";
     if (initial && byId.has(initial)) {
       openDrawer(byId.get(initial).id, false);
     }
   }
 
+  function readState() {
+    var search = new URL(window.location.href).searchParams;
+    var followUrl = isPrimary && config.syncUrl !== false;
+    var parsed = State.parseParams(followUrl ? search : new URLSearchParams());
+    if (!(followUrl && search.has("view")) && config.view) {
+      parsed.view = config.view === "endpoints" ? "endpoints" : "models";
+    }
+    if (!(followUrl && search.has("sort")) && config.sort) {
+      parsed.sort = State.normalizeSort(config.sort);
+    }
+    if (config.lockCat && config.lockCat !== "all") {
+      parsed.cat = config.lockCat;
+    }
+    if (config.lockFree) {
+      parsed.free = true;
+    }
+    return { parsed: parsed, followUrl: followUrl, search: search };
+  }
+
   function showLoadError() {
     ready = false;
-    var skeleton = document.getElementById("smp-skeleton");
+    var skeleton = gid("skeleton");
     if (skeleton) {
       skeleton.hidden = true;
     }
-    var error = document.getElementById("smp-load-error");
+    var error = gid("error");
     if (error) {
       error.hidden = false;
     }
@@ -621,8 +684,8 @@
       showLoadError();
       return;
     }
-    var skeleton = document.getElementById("smp-skeleton");
-    var error = document.getElementById("smp-load-error");
+    var skeleton = gid("skeleton");
+    var error = gid("error");
     if (skeleton) {
       skeleton.hidden = false;
     }
@@ -681,7 +744,8 @@
     if (model.category === "embedding") {
       return note + 'import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "' + base + '",\n  apiKey: process.env.OPENROUTER_API_KEY,\n});\n\nconst embedding = await client.embeddings.create({\n  model: "' + id + '",\n  input: "Brand, audience, and the offer on the page.",\n});\n';
     }
-    return note + 'import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "' + base + '",\n  apiKey: process.env.OPENROUTER_API_KEY,\n});\n\nconst completion = await client.chat.completions.create({\n  model: "' + id + '",\n  messages: [\n    { role: "user", content: "Draft a product headline for a SuperMegaPixel client." },\n  ],\n});\n';
+    var prompt = String(config.snippet || "Summarize the key takeaways from this product brief.").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    return note + 'import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "' + base + '",\n  apiKey: process.env.OPENROUTER_API_KEY,\n});\n\nconst completion = await client.chat.completions.create({\n  model: "' + id + '",\n  messages: [\n    { role: "user", content: "' + prompt + '" },\n  ],\n});\n';
   }
 
   function categoryLabel(category) {
@@ -710,7 +774,7 @@
     kicker.appendChild(document.createTextNode((model.lab || "") + " · " + categoryLabel(model.category)));
     drawerBody.appendChild(kicker);
     var title = el("h2", "", model.name || model.id);
-    title.id = "smp-drawer-title";
+    title.id = inst + "-title";
     drawerBody.appendChild(title);
 
     var idRow = el("p", "smp-drawer-id");
@@ -841,9 +905,9 @@
     var codeWrap = el("div", "smp-code");
     var codeCopy = el("button", "smp-copy smp-copy-tiny", "Copy");
     codeCopy.type = "button";
-    codeCopy.setAttribute("data-copy-target", "smp-snippet");
+    codeCopy.setAttribute("data-copy-target", inst + "-snippet");
     var pre = el("pre", "", snippetFor(model));
-    pre.id = "smp-snippet";
+    pre.id = inst + "-snippet";
     codeWrap.appendChild(codeCopy);
     codeWrap.appendChild(pre);
     drawerBody.appendChild(codeWrap);
@@ -986,6 +1050,9 @@
     }
     var tab = event.target.closest(".smp-tab");
     if (tab) {
+      if (config.lockCat && config.lockCat !== "all") {
+        return;
+      }
       activeCat = tab.getAttribute("data-cat") || "all";
       root.querySelectorAll(".smp-tab").forEach(function (node) {
         var on = node === tab;
@@ -998,6 +1065,9 @@
     var chip = event.target.closest(".smp-chip");
     if (chip) {
       var key = chip.getAttribute("data-filter");
+      if (key === "free" && config.lockFree) {
+        return;
+      }
       chips[key] = !chips[key];
       chip.classList.toggle("is-on", chips[key]);
       chip.setAttribute("aria-pressed", chips[key] ? "true" : "false");
@@ -1016,12 +1086,12 @@
       copyText(text, copy);
       return;
     }
-    if (event.target.closest("#smp-more")) {
+    if (event.target.closest(".smp-more")) {
       event.preventDefault();
       onLoadMore();
       return;
     }
-    if (event.target.closest("#smp-retry")) {
+    if (event.target.closest(".smp-retry")) {
       loadCatalog();
       return;
     }
@@ -1077,9 +1147,10 @@
     if (!ready) {
       return;
     }
-    setControls(State.parseParams(new URL(window.location.href).searchParams));
+    var bootState = readState();
+    setControls(bootState.parsed);
     apply(true);
-    var id = new URL(window.location.href).searchParams.get("model");
+    var id = bootState.followUrl ? bootState.search.get("model") : "";
     if (id && byId.has(id)) {
       openDrawer(byId.get(id).id, false);
     } else {
@@ -1106,4 +1177,5 @@
   }
 
   loadCatalog();
+  }
 })();

@@ -122,6 +122,21 @@ class SMP_Admin {
                 )); ?></p></div>
             <?php endif; ?>
 
+            <?php
+            $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'status';
+            if (! in_array($tab, array('status', 'appearance', 'layout', 'data'), true)) {
+                $tab = 'status';
+            }
+            $base = admin_url('options-general.php?page=smp-ai-models');
+            ?>
+            <nav class="nav-tab-wrapper" aria-label="<?php echo esc_attr__('AI Models settings', 'smp-ai-models-directory'); ?>">
+                <a class="nav-tab<?php echo $tab === 'status' ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url($base); ?>"><?php echo esc_html__('Status', 'smp-ai-models-directory'); ?></a>
+                <a class="nav-tab<?php echo $tab === 'appearance' ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url($base . '&tab=appearance'); ?>"><?php echo esc_html__('Appearance', 'smp-ai-models-directory'); ?></a>
+                <a class="nav-tab<?php echo $tab === 'layout' ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url($base . '&tab=layout'); ?>"><?php echo esc_html__('Layout & Defaults', 'smp-ai-models-directory'); ?></a>
+                <a class="nav-tab<?php echo $tab === 'data' ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url($base . '&tab=data'); ?>"><?php echo esc_html__('Data & Sync', 'smp-ai-models-directory'); ?></a>
+            </nav>
+
+            <?php if ($tab === 'status') : ?>
             <h2><?php echo esc_html__('Sync status', 'smp-ai-models-directory'); ?></h2>
             <table class="widefat striped" style="max-width: 820px;">
                 <tbody>
@@ -201,7 +216,179 @@ class SMP_Admin {
             <p><code>[smp_ai_models]</code></p>
             <p><?php echo esc_html__('Share a model with ?model=openai/gpt-4o-mini on that page. The detail drawer opens for that id.', 'smp-ai-models-directory'); ?></p>
             <p><?php echo esc_html__('From the server shell, WP-CLI can run the same sync: wp smp-models sync', 'smp-ai-models-directory'); ?></p>
+            <?php else : ?>
+                <?php self::render_settings($tab); ?>
+            <?php endif; ?>
         </div>
+        <?php
+    }
+
+    private static function render_settings(string $tab): void {
+        $opt = SMP_Options::get();
+        ?>
+        <form method="post" action="<?php echo esc_url(admin_url('options.php')); ?>" style="max-width: 820px; margin-top: 16px;">
+            <?php settings_fields('smp_ai_models'); ?>
+            <input type="hidden" name="smp_ai_models_options[columns_present]" value="1" />
+            <table class="form-table" role="presentation">
+                <?php if ($tab === 'appearance') : ?>
+                    <tr>
+                        <th scope="row"><label for="smp-primary"><?php echo esc_html__('Primary color', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-primary" name="smp_ai_models_options[primary]" type="color" value="<?php echo esc_attr((string) $opt['primary']); ?>" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-secondary"><?php echo esc_html__('Secondary / surface accent', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-secondary" name="smp_ai_models_options[secondary]" type="color" value="<?php echo esc_attr((string) $opt['secondary']); ?>" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-font"><?php echo esc_html__('Typography', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <select id="smp-font" name="smp_ai_models_options[font]">
+                                <option value="bundled"<?php selected($opt['font'], 'bundled'); ?>><?php echo esc_html__('Bundled Roboto', 'smp-ai-models-directory'); ?></option>
+                                <option value="inherit"<?php selected($opt['font'], 'inherit'); ?>><?php echo esc_html__('Inherit the host theme', 'smp-ai-models-directory'); ?></option>
+                                <option value="system"<?php selected($opt['font'], 'system'); ?>><?php echo esc_html__('System sans-serif', 'smp-ai-models-directory'); ?></option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-max-width"><?php echo esc_html__('Max width', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-max-width" name="smp_ai_models_options[max_width]" type="text" class="regular-text" value="<?php echo esc_attr((string) $opt['max_width']); ?>" /></td>
+                    </tr>
+                <?php elseif ($tab === 'layout') : ?>
+                    <tr>
+                        <th scope="row"><label for="smp-page"><?php echo esc_html__('Rows per render chunk', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-page" name="smp_ai_models_options[page]" type="number" min="10" max="500" value="<?php echo esc_attr((string) $opt['page']); ?>" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-window"><?php echo esc_html__('Auto-load cap', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-window" name="smp_ai_models_options[window]" type="number" min="20" max="5000" value="<?php echo esc_attr((string) $opt['window']); ?>" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php echo esc_html__('Sticky toolbar', 'smp-ai-models-directory'); ?></th>
+                        <td>
+                            <input type="hidden" name="smp_ai_models_options[sticky]" value="0" />
+                            <label><input type="checkbox" name="smp_ai_models_options[sticky]" value="1" <?php checked(! empty($opt['sticky'])); ?> /> <?php echo esc_html__('Keep the toolbar stuck to the top of the viewport', 'smp-ai-models-directory'); ?></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-sticky-offset"><?php echo esc_html__('Sticky top offset', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-sticky-offset" name="smp_ai_models_options[sticky_offset]" type="text" value="<?php echo esc_attr((string) $opt['sticky_offset']); ?>" /></td>
+                    </tr>
+                    <?php
+                    $toggles = array(
+                        'show_stats' => 'Stats strip',
+                        'show_tabs' => 'Category tabs',
+                        'show_search' => 'Search box',
+                        'show_filters' => 'Filter controls',
+                        'show_labs' => 'Lab filter',
+                        'show_providers' => 'Provider filter',
+                        'show_regions' => 'Region filter',
+                        'show_chips' => 'Quick pills',
+                        'show_sort' => 'Sort dropdown',
+                        'sync_url' => 'URL state sync',
+                        'lock_free' => 'Free-only lock',
+                    );
+                    foreach ($toggles as $key => $label) :
+                        ?>
+                        <tr>
+                            <th scope="row"><?php echo esc_html($label); ?></th>
+                            <td>
+                                <input type="hidden" name="smp_ai_models_options[<?php echo esc_attr($key); ?>]" value="0" />
+                                <input type="checkbox" name="smp_ai_models_options[<?php echo esc_attr($key); ?>]" value="1" <?php checked(! empty($opt[$key])); ?> />
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <tr>
+                        <th scope="row"><?php echo esc_html__('Visible columns', 'smp-ai-models-directory'); ?></th>
+                        <td>
+                            <?php foreach (array('context' => 'Context', 'released' => 'Released', 'input' => 'Input', 'output' => 'Output', 'id' => 'ID') as $key => $label) : ?>
+                                <label style="margin-right: 12px;"><input type="checkbox" name="smp_ai_models_options[columns][]" value="<?php echo esc_attr($key); ?>" <?php checked(in_array($key, (array) $opt['columns'], true)); ?> /> <?php echo esc_html($label); ?></label>
+                            <?php endforeach; ?>
+                            <p class="description"><?php echo esc_html__('Model is always shown.', 'smp-ai-models-directory'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-view"><?php echo esc_html__('Default view', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <select id="smp-view" name="smp_ai_models_options[view]">
+                                <option value="models"<?php selected($opt['view'], 'models'); ?>><?php echo esc_html__('Models', 'smp-ai-models-directory'); ?></option>
+                                <option value="endpoints"<?php selected($opt['view'], 'endpoints'); ?>><?php echo esc_html__('Endpoints', 'smp-ai-models-directory'); ?></option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-sort"><?php echo esc_html__('Default sort', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <select id="smp-sort" name="smp_ai_models_options[sort]">
+                                <?php foreach (array('popular' => 'Popular', 'cheapest' => 'Cheapest', 'output' => 'Output', 'context' => 'Context', 'released' => 'Released', 'name' => 'Name') as $value => $label) : ?>
+                                    <option value="<?php echo esc_attr($value); ?>"<?php selected($opt['sort'], $value); ?>><?php echo esc_html($label); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-lock-cat"><?php echo esc_html__('Locked category', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <select id="smp-lock-cat" name="smp_ai_models_options[lock_cat]">
+                                <?php foreach (array('all' => 'All', 'chat' => 'Chat', 'embedding' => 'Embedding', 'image' => 'Image', 'speech' => 'Speech', 'transcription' => 'Transcription', 'decision' => 'Decision') as $value => $label) : ?>
+                                    <option value="<?php echo esc_attr($value); ?>"<?php selected($opt['lock_cat'], $value); ?>><?php echo esc_html($label); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-empty"><?php echo esc_html__('Empty-state text', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-empty" name="smp_ai_models_options[empty_text]" type="text" class="regular-text" value="<?php echo esc_attr((string) $opt['empty_text']); ?>" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-snippet"><?php echo esc_html__('Drawer snippet prompt', 'smp-ai-models-directory'); ?></label></th>
+                        <td><input id="smp-snippet" name="smp_ai_models_options[snippet_prompt]" type="text" class="large-text" value="<?php echo esc_attr((string) $opt['snippet_prompt']); ?>" /></td>
+                    </tr>
+                <?php else : ?>
+                    <tr>
+                        <th scope="row"><label for="smp-interval"><?php echo esc_html__('Sync interval', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <select id="smp-interval" name="smp_ai_models_options[sync_interval]">
+                                <?php foreach (array('hourly' => 'Hourly', '6h' => 'Every 6 hours', 'daily' => 'Daily', 'manual' => 'Manual only') as $value => $label) : ?>
+                                    <option value="<?php echo esc_attr($value); ?>"<?php selected($opt['sync_interval'], $value); ?>><?php echo esc_html($label); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="smp-ua"><?php echo esc_html__('Custom User-Agent', 'smp-ai-models-directory'); ?></label></th>
+                        <td>
+                            <input id="smp-ua" name="smp_ai_models_options[user_agent]" type="text" class="large-text" value="<?php echo esc_attr((string) $opt['user_agent']); ?>" placeholder="<?php echo esc_attr(SMP_Options::user_agent()); ?>" />
+                            <p class="description"><?php echo esc_html__('Leave blank to send ModelScout and this site’s home URL.', 'smp-ai-models-directory'); ?></p>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </table>
+            <?php
+            foreach (array('primary', 'secondary', 'font', 'max_width', 'page', 'window', 'sticky', 'sticky_offset', 'show_stats', 'show_tabs', 'show_search', 'show_filters', 'show_labs', 'show_providers', 'show_regions', 'show_chips', 'show_sort', 'view', 'sort', 'sync_url', 'lock_cat', 'lock_free', 'empty_text', 'snippet_prompt', 'sync_interval', 'user_agent') as $keep) :
+                if ($tab === 'appearance' && in_array($keep, array('primary', 'secondary', 'font', 'max_width'), true)) {
+                    continue;
+                }
+                if ($tab === 'layout' && ! in_array($keep, array('primary', 'secondary', 'font', 'max_width', 'sync_interval', 'user_agent'), true)) {
+                    continue;
+                }
+                if ($tab === 'data' && in_array($keep, array('sync_interval', 'user_agent'), true)) {
+                    continue;
+                }
+                $value = $opt[$keep];
+                if (is_bool($value)) {
+                    echo '<input type="hidden" name="smp_ai_models_options[' . esc_attr($keep) . ']" value="' . ($value ? '1' : '0') . '" />';
+                } elseif ($keep !== 'columns') {
+                    echo '<input type="hidden" name="smp_ai_models_options[' . esc_attr($keep) . ']" value="' . esc_attr((string) $value) . '" />';
+                }
+            endforeach;
+            if ($tab !== 'layout') {
+                foreach ((array) $opt['columns'] as $column) {
+                    echo '<input type="hidden" name="smp_ai_models_options[columns][]" value="' . esc_attr((string) $column) . '" />';
+                }
+            }
+            submit_button(__('Save settings', 'smp-ai-models-directory'));
+            ?>
+        </form>
         <?php
     }
 

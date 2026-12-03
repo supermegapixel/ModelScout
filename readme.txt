@@ -4,7 +4,7 @@ Tags: ai, models, openai, directory, seo
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,11 @@ No. Both sources are public and do not need a key.
 `wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
 
 == Changelog ==
+
+= 1.1.0 =
+* Settings → AI Models can theme color, type, width, columns, and paging without changing the default directory.
+* Two `[smp_ai_models]` embeds on one page keep separate filters. Shortcode attributes override the saved settings.
+* The drawer code sample and the catalog User-Agent are configurable. Blank User-Agent sends ModelScout and the site home URL.
 
 = 1.0.9 =
 * The directory auto-loads 250 rows at a time. Load more brings the next 250.

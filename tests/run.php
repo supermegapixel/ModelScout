@@ -279,8 +279,8 @@ smp_ok(str_contains($html, '<span>ID</span>'), 'id column header is present');
 smp_ok(str_contains($html, 'value="released"'), 'newest sort option is present');
 smp_ok(str_contains($html, 'aria-label="Catalog grouping"'), 'models/endpoints toggle is grouped');
 smp_ok(str_contains($html, 'data-view="models"') && str_contains($html, 'data-view="endpoints"'), 'models and endpoints views are both offered');
-smp_ok(str_contains($html, 'id="smp-provider"') && str_contains($html, 'id="smp-region-filter"'), 'provider and region filters are present');
-smp_ok(str_contains($html, 'id="smp-more"'), 'chunked list has a load-more control');
+smp_ok(str_contains($html, 'id="smp-inst-1-provider"') && str_contains($html, 'id="smp-inst-1-region"'), 'provider and region filters are present');
+smp_ok(str_contains($html, 'id="smp-inst-1-more"'), 'chunked list has a load-more control');
 smp_ok(str_contains($html, 'indexUrl'), 'config publishes the slim index URL');
 smp_ok((bool) preg_match('/\.smp-cols > span:first-child \{[^}]*text-align: left/', $css), 'model column header stays left aligned');
 smp_ok((bool) preg_match('/\.smp-open \{[^}]*justify-content: flex-start/', $css), 'model title, lab, and ID stay left aligned');
@@ -302,7 +302,7 @@ $sprite = (string) file_get_contents($root . '/assets/logos/sprite.svg');
 smp_ok(str_contains($sprite, 'id="smp-logo-openai"'), 'sprite contains the OpenAI symbol');
 smp_ok(str_contains($html, 'logoSprite'), 'shortcode publishes the local sprite URL');
 smp_ok(! str_contains($html, 'cdn.jsdelivr.net') && ! str_contains($html, 'unpkg.com') && ! str_contains($sprite, 'cdn.jsdelivr.net') && ! str_contains($sprite, 'unpkg.com'), 'logos are not hotlinked');
-smp_ok(str_contains($css, 'max-width: 1280px'), 'app container max width is 1280px');
+smp_ok(str_contains($css, 'max-width: var(--smp-max-width, 1280px)'), 'app container max width defaults to 1280px');
 smp_ok(str_contains($css, 'margin-inline: auto'), 'app container is centered with margin-inline');
 smp_ok(! str_contains($css, '1120px'), 'old 1120px cap is gone');
 smp_ok(! str_contains($css, '.smp-hero') && ! str_contains($css, '.smp-lede') && ! str_contains($css, '.smp-kicker'), 'unused hero CSS is gone');
@@ -316,7 +316,63 @@ smp_ok(str_contains($html, 'Cost calculator'), 'deep link renders the detail dra
 smp_ok(str_contains($html, 'Azure'), 'deep link includes the Azure endpoint');
 smp_ok(! str_contains($html, 'id="smp-models-data"'), 'full catalog is not inlined');
 smp_ok(substr_count($html, '"endpoints":') === 0, 'endpoint payloads are not embedded in the HTML');
-smp_ok(str_contains($html, 'id="smp-models-config"'), 'lightweight config is present');
+smp_ok(str_contains($html, 'id="smp-inst-1-config"'), 'lightweight config is present');
+smp_ok(str_contains($html, 'Summarize the key takeaways from this product brief.'), 'drawer snippet uses the neutral prompt');
+smp_ok(! str_contains($html, 'Draft a product headline for a SuperMegaPixel client.'), 'branded drawer prompt is gone');
+smp_ok(str_contains($html, '--smp-red:#b70000') && str_contains($html, '--smp-red-deep:#9e1616') && str_contains($html, '--smp-cream:#efefde'), 'default colors match v1.0.9');
+smp_ok(str_contains($html, '--smp-max-width:1280px') && ! str_contains($html, '--smp-grid:'), 'default width and grid stay on the stylesheet');
+smp_ok(str_contains($html, '"page":80') && str_contains($html, '"window":250') && str_contains($html, '"syncUrl":true'), 'default paging and URL sync match v1.0.9');
+$defaults = SMP_Options::defaults();
+smp_ok($defaults['page'] === 80 && $defaults['window'] === 250 && $defaults['sort'] === 'popular' && $defaults['view'] === 'models', 'option defaults match v1.0.9 behavior');
+smp_ok($defaults['empty_text'] === 'No intelligent life found.' && $defaults['sync_interval'] === '6h' && $defaults['font'] === 'bundled', 'copy, sync, and font defaults stay put');
+$clean = SMP_Options::sanitize(array(
+    'primary' => 'abc',
+    'page' => 2,
+    'window' => 9000,
+    'font' => 'comic',
+    'max_width' => '999999px',
+    'sort' => 'nope',
+    'sync_interval' => 'weekly',
+    'user_agent' => "Custom Scout\n<script>",
+    'columns' => array('id', 'context', 'nope'),
+));
+smp_ok($clean['primary'] === '#b70000' && $clean['page'] === 10 && $clean['window'] === 5000, 'color and paging values are clamped');
+smp_ok($clean['font'] === 'bundled' && $clean['max_width'] === '1280px' && $clean['sort'] === 'popular' && $clean['sync_interval'] === '6h', 'invalid choices fall back to defaults');
+smp_ok($clean['columns'] === array('context', 'id') && $clean['user_agent'] === 'Custom Scout', 'columns stay ordered and the user agent is plain text');
+$styled = SMP_Options::resolve(array(
+    'primary' => '#112233',
+    'secondary' => '#abcdef',
+    'font' => 'inherit',
+    'max_width' => '960px',
+    'sticky_offset' => '60px',
+    'chunk' => '40',
+    'limit' => '100',
+    'view' => 'endpoints',
+    'sort' => 'name',
+    'cat' => 'audio',
+    'free' => '1',
+    'columns' => 'context,id',
+    'hide' => 'stats,tabs,regions,sort,search',
+));
+smp_ok($styled['lock_cat'] === 'speech' && $styled['lock_free'] === true && $styled['page'] === 40 && $styled['window'] === 100, 'shortcode locks, chunk, and limit override settings');
+smp_ok($styled['show_stats'] === false && $styled['show_regions'] === false && $styled['show_sort'] === false && $styled['columns'] === array('context', 'id'), 'shortcode hide and columns override settings');
+$style = SMP_Options::inline_style($styled);
+smp_ok(str_contains($style, '--smp-red:#112233') && str_contains($style, '--smp-cream:#abcdef') && str_contains($style, '--smp-max-width:960px') && str_contains($style, '--smp-sticky-top:60px'), 'custom colors and lengths become CSS variables');
+smp_ok(str_contains($style, '--smp-grid:minmax(0, 1fr) 64px 84px') && ! str_contains($style, '--smp-red-deep:#9e1616'), 'a custom grid and a derived deep red are emitted');
+$second = SMP_Shortcode::render(array(
+    'view' => 'endpoints',
+    'limit' => '50',
+    'hide' => 'stats',
+    'columns' => 'input,output',
+    'font' => 'system',
+    'primary' => '#336699',
+));
+$third = SMP_Shortcode::render();
+smp_ok(str_contains($second, 'data-instance="smp-inst-2"') && str_contains($third, 'data-instance="smp-inst-3"'), 'each shortcode gets its own instance id');
+smp_ok(substr_count($second . $third, 'id="smp-inst-2-list"') === 1 && substr_count($second . $third, 'id="smp-inst-3-list"') === 1, 'list ids do not collide');
+smp_ok(str_contains($second, '"window":50') && str_contains($second, '"syncUrl":false') && str_contains($third, '"syncUrl":false'), 'only the first embed syncs the URL');
+smp_ok(! str_contains($second, 'smp-stats') && str_contains($second, 'is-font-system') && str_contains($second, '--smp-grid:minmax(0, 1fr) 80px 80px'), 'a second embed can hide stats and columns on its own');
+smp_ok(str_contains(SMP_Options::user_agent(), 'ModelScout/'), 'a blank user agent identifies ModelScout');
 smp_ok($catalog_url !== '' && str_contains($catalog_url, '/data/catalog-index.json?v='), 'index URL is the versioned slim catalog');
 smp_ok(str_contains($html, $catalog_url), 'HTML exposes the versioned index URL');
 smp_ok(str_contains((string) ($payload['full'] ?? ''), '/data/catalog.json?v='), 'full catalog remains available as a fallback');

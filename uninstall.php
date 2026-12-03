@@ -10,6 +10,7 @@ if (! defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 delete_option('smp_ai_models_sync_meta');
+delete_option('smp_ai_models_options');
 wp_clear_scheduled_hook('smp_ai_models_sync_event');
 
 $uploads = wp_upload_dir();

@@ -140,7 +140,7 @@ $headers = SMP_Updater::request_headers('');
 smp_ok(! isset($headers['Authorization']), 'public checks do not send a bearer token');
 $authed = SMP_Updater::request_headers('test-token');
 smp_ok(($authed['Authorization'] ?? '') === 'Bearer test-token', 'a token is sent as a bearer credential');
-smp_ok(str_contains($authed['User-Agent'], 'SuperMegaPixel-AI-Models-Directory'), 'GitHub requests identify the plugin');
+smp_ok(str_contains($authed['User-Agent'], 'ModelScout/'), 'GitHub requests identify ModelScout');
 
 $root = sys_get_temp_dir() . '/smp-updater-' . bin2hex(random_bytes(4));
 mkdir($root);
