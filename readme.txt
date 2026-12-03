@@ -1,0 +1,48 @@
+=== SuperMegaPixel AI Models Directory ===
+Contributors: supermegapixel
+Tags: ai, models, openai, directory, seo
+Requires at least: 6.0
+Tested up to: 6.7
+Requires PHP: 8.0
+Stable tag: 1.0.2
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A live directory of AI models by price, context, and provider. Embed it with [smp_ai_models].
+
+== Description ==
+
+SuperMegaPixel AI Models Directory syncs the public OpenRouter models API and the LiteLLM pricing registry. No API key is required.
+
+The shortcode `[smp_ai_models]` renders a searchable directory with category tabs, filters, provider comparison, and a cost calculator. Drop it on a Divi page at `/models/`. Styles are scoped under `.smp-models-app`. Add FAQs with Rank Math on the page itself.
+
+The catalog refreshes every six hours. A bundled snapshot renders the page before the first sync. Settings → AI Models shows status and a Sync now button. WP-CLI: `wp smp-models sync`.
+
+== Installation ==
+
+1. Upload the plugin zip and activate it.
+2. Add `[smp_ai_models]` to the page that should list models.
+3. Visit Settings → AI Models and run Sync now if you want a fresh pull immediately.
+
+== Frequently Asked Questions ==
+
+= Does this call a paid API? =
+
+No. Both sources are public and do not need a key.
+
+= Where is the cache stored? =
+
+`wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
+
+== Changelog ==
+
+= 1.0.2 =
+* Removed the built-in FAQ accordion and FAQPage schema so Rank Math can own the page FAQ.
+* Plugin updates now come from the supermegapixel/ModelScout GitHub repository.
+
+= 1.0.1 =
+* The model catalog is loaded from a versioned catalog.json file instead of being inlined in the page, so the HTML stays small and the JSON can be cached until the next sync.
+* Plugin updates are offered through GitHub Releases on the Dashboard → Updates screen.
+
+= 1.0.0 =
+* First release.
