@@ -223,6 +223,13 @@ class SMP_Normalizer {
         return (string) $tokens;
     }
 
+    public static function format_released(?int $timestamp): string {
+        if ($timestamp === null || $timestamp <= 0) {
+            return '—';
+        }
+        return gmdate('M Y', $timestamp);
+    }
+
     public static function format_money(?float $amount): string {
         if ($amount === null) {
             return '—';
@@ -387,6 +394,7 @@ class SMP_Normalizer {
             'rank'         => $rank,
             'description'  => self::plain_text(isset($row['description']) ? (string) $row['description'] : ''),
             'source'       => 'openrouter',
+            'released'     => self::released_stamp($row, $raw_id),
         );
     }
 
@@ -453,6 +461,7 @@ class SMP_Normalizer {
             'rank'         => null,
             'description'  => '',
             'source'       => 'litellm',
+            'released'     => self::released_stamp($row, $key),
         );
     }
 
@@ -483,6 +492,7 @@ class SMP_Normalizer {
                 ),
                 'copy_id'      => null,
                 'copy_len'     => PHP_INT_MAX,
+                'released'     => null,
                 'endpoints'    => array(),
             );
         }
@@ -497,6 +507,10 @@ class SMP_Normalizer {
         }
         if ($record['rank'] !== null) {
             $bucket['rank'] = min($bucket['rank'], (int) $record['rank']);
+        }
+        if (! empty($record['released'])) {
+            $released = (int) $record['released'];
+            $bucket['released'] = $bucket['released'] === null ? $released : min((int) $bucket['released'], $released);
         }
         $bucket['categories'][$record['category']] = ($bucket['categories'][$record['category']] ?? 0) + 1;
         foreach (array('vision', 'reasoning', 'tools', 'json', 'audio') as $cap) {
@@ -671,12 +685,21 @@ class SMP_Normalizer {
             $provider_list = array_keys($provider_names);
             sort($provider_list);
             $search_ids = array();
+            $region_parts = array();
             foreach ($endpoints as $endpoint) {
                 $search_ids[] = $endpoint['id'];
+                if ($endpoint['region'] !== '') {
+                    foreach (explode(' / ', (string) $endpoint['region']) as $part) {
+                        $region_parts[] = $part;
+                    }
+                }
             }
+            $region   = self::join_regions($region_parts);
+            $released = isset($bucket['released']) ? $bucket['released'] : null;
             $search = strtolower(
                 $bucket['name'] . ' ' . $bucket['lab'] . ' ' . $bucket['id'] . ' ' . $bucket['slug'] . ' '
                 . implode(' ', $provider_list) . ' ' . implode(' ', $search_ids)
+                . ' ' . $region . ' ' . ($released ? gmdate('Y', (int) $released) : '')
             );
 
             $list[] = array(
@@ -685,6 +708,8 @@ class SMP_Normalizer {
                 'name'            => $bucket['name'] !== '' ? $bucket['name'] : $bucket['slug'],
                 'lab'             => $bucket['lab'],
                 'category'        => $category,
+                'region'          => $region,
+                'released'        => $released,
                 'context'         => $context,
                 'input'           => $input,
                 'output'          => $output,
@@ -1193,28 +1218,141 @@ class SMP_Normalizer {
     }
 
     private static function region_label(string $region): string {
-        $map = array(
-            'us' => 'US', 'eu' => 'EU', 'uk' => 'UK', 'apac' => 'APAC', 'emea' => 'EMEA',
-            'global' => 'Global', 'global-standard' => 'Global', 'us-gov' => 'US Gov',
-            'eastus' => 'East US', 'eastus2' => 'East US 2', 'westus' => 'West US',
-            'westeurope' => 'West Europe', 'northeurope' => 'North Europe',
-        );
-        return $map[$region] ?? strtoupper($region);
+        return self::coarse_region($region);
+    }
+
+    /**
+     * Collapse a provider region code to a short badge such as US, EU, or APAC.
+     */
+    private static function coarse_region(string $region): string {
+        $r = strtolower(trim($region));
+        $r = str_replace(array('_', ' '), '-', $r);
+        if ($r === '') {
+            return '';
+        }
+        if (str_contains($r, 'global')) {
+            return 'Global';
+        }
+        if (str_contains($r, 'gov')) {
+            return 'US Gov';
+        }
+        if (
+            str_starts_with($r, 'eu')
+            || str_contains($r, 'europe')
+            || in_array($r, array('francecentral', 'swedencentral', 'germanywestcentral'), true)
+        ) {
+            return 'EU';
+        }
+        if (str_starts_with($r, 'uk') || str_contains($r, 'london')) {
+            return 'UK';
+        }
+        if (
+            str_starts_with($r, 'us')
+            || str_ends_with($r, 'us')
+            || str_contains($r, 'us-')
+            || (bool) preg_match('/us\d$/', $r)
+        ) {
+            return 'US';
+        }
+        if (
+            str_starts_with($r, 'ap')
+            || str_starts_with($r, 'asia')
+            || str_contains($r, 'australia')
+            || str_contains($r, 'japan')
+            || str_contains($r, 'korea')
+            || str_contains($r, 'singapore')
+            || $r === 'apac'
+        ) {
+            return 'APAC';
+        }
+        if (str_starts_with($r, 'ca') || str_contains($r, 'canada')) {
+            return 'CA';
+        }
+        if (str_starts_with($r, 'sa-') || str_contains($r, 'brazil') || str_contains($r, 'southamerica')) {
+            return 'SA';
+        }
+        if (str_starts_with($r, 'me-') || str_contains($r, 'middleeast') || str_contains($r, 'uae')) {
+            return 'ME';
+        }
+        if (str_starts_with($r, 'af-') || str_contains($r, 'africa')) {
+            return 'AF';
+        }
+        if (str_starts_with($r, 'il-') || $r === 'israel') {
+            return 'IL';
+        }
+        if ($r === 'emea') {
+            return 'EMEA';
+        }
+        return '';
     }
 
     /**
      * @param array<int, string> $regions
      */
     private static function join_regions(array $regions): string {
-        $regions = array_values(array_unique($regions));
-        if (! $regions) {
-            return '';
+        $order = array(
+            'US' => 0, 'EU' => 1, 'UK' => 2, 'CA' => 3, 'APAC' => 4, 'SA' => 5,
+            'ME' => 6, 'AF' => 7, 'IL' => 8, 'EMEA' => 9, 'US Gov' => 10, 'Global' => 11,
+        );
+        $unique = array();
+        foreach ($regions as $region) {
+            if ($region !== '') {
+                $unique[$region] = true;
+            }
         }
-        if (count($regions) <= 3) {
-            return implode(', ', $regions);
+        $labels = array_keys($unique);
+        usort(
+            $labels,
+            static function (string $a, string $b) use ($order): int {
+                $by_rank = ($order[$a] ?? 50) <=> ($order[$b] ?? 50);
+                return $by_rank !== 0 ? $by_rank : strcmp($a, $b);
+            }
+        );
+        if (in_array('Global', $labels, true) && count($labels) > 1) {
+            $labels = array_values(array_filter(
+                $labels,
+                static function (string $label): bool {
+                    return $label !== 'Global';
+                }
+            ));
         }
-        $shown = array_slice($regions, 0, 3);
-        return implode(', ', $shown) . ' +' . (count($regions) - 3);
+        if (count($labels) >= 4) {
+            return 'Global';
+        }
+        return implode(' / ', $labels);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function released_stamp(array $row, string $raw_id): ?int {
+        $candidates = array();
+        if (isset($row['created']) && is_numeric($row['created'])) {
+            $created = (int) $row['created'];
+            if ($created > 946684800 && $created < 4102444800) {
+                $candidates[] = $created;
+            }
+        }
+        $dated = array();
+        if (preg_match_all('/(?:^|[^0-9])(20\d{2})-(\d{2})-(\d{2})(?:[^0-9]|$)/', $raw_id, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $dated[] = array((int) $match[1], (int) $match[2], (int) $match[3]);
+            }
+        }
+        if (preg_match_all('/(?:^|[^0-9])(20\d{2})(\d{2})(\d{2})(?:[^0-9]|$)/', $raw_id, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $dated[] = array((int) $match[1], (int) $match[2], (int) $match[3]);
+            }
+        }
+        foreach ($dated as $parts) {
+            if (checkdate($parts[1], $parts[2], $parts[0])) {
+                $candidates[] = (int) gmmktime(0, 0, 0, $parts[1], $parts[2], $parts[0]);
+            }
+        }
+        if (! $candidates) {
+            return null;
+        }
+        return min($candidates);
     }
 
     private static function sane_context(int $tokens): int {

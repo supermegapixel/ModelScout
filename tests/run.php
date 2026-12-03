@@ -151,6 +151,39 @@ smp_ok(SMP_Normalizer::request_cost(2.0, 8.0, 'token', 500000, 250000) === 3.0, 
 smp_ok(SMP_Normalizer::request_cost(null, 0.04, 'image', 0, 5) === 0.2, 'image formula: 5 images at $0.04 is $0.20');
 smp_ok(SMP_Normalizer::format_context(1048576) === '1M', 'context formats millions');
 smp_ok(SMP_Normalizer::format_money(0.0) === 'Free', 'zero price formats as Free');
+smp_ok(SMP_Normalizer::format_context(128000) === '128K', '128000 tokens format as 128K');
+smp_ok(SMP_Normalizer::format_context(1000000) === '1M', '1000000 tokens format as 1M');
+smp_ok(SMP_Normalizer::format_context(0) === '—', 'unknown context is an em dash');
+smp_ok(SMP_Normalizer::format_released(1730419200) === 'Nov 2024', 'release dates format as Mon YYYY');
+smp_ok(SMP_Normalizer::format_released(null) === '—', 'unknown release dates are an em dash');
+
+$fixture = SMP_Normalizer::merge(
+    array(
+        'data' => array(
+            array(
+                'id' => 'azure/gpt-test/eastus',
+                'name' => 'GPT Test',
+                'created' => 1730419200,
+                'context_length' => 128000,
+                'pricing' => array('prompt' => '0.000001', 'completion' => '0.000002'),
+            ),
+            array(
+                'id' => 'azure/gpt-test/westeurope',
+                'name' => 'GPT Test',
+                'created' => 1700000000,
+                'context_length' => 200000,
+                'pricing' => array('prompt' => '0.000003', 'completion' => '0.000004'),
+            ),
+        ),
+    ),
+    array(),
+    '2026-01-01T00:00:00Z'
+);
+$fixture_model = $fixture['models'][0] ?? array();
+smp_ok(count($fixture['models']) === 1, 'regional endpoints merge into one model');
+smp_ok(($fixture_model['region'] ?? '') === 'US / EU', 'region column summarizes US and EU');
+smp_ok((int) ($fixture_model['context'] ?? 0) === 200000, 'context column uses the largest endpoint context');
+smp_ok((int) ($fixture_model['released'] ?? 0) === 1700000000, 'released column keeps the earliest date');
 
 $snapshot = $root . '/data/catalog.json';
 $encoded  = json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -176,6 +209,27 @@ smp_ok(str_contains($html, 'No intelligent life found.'), 'empty filter copy is 
 smp_ok(! str_contains($html, 'No models match those filters.'), 'old empty filter copy is gone');
 $css = (string) file_get_contents($root . '/assets/css/app.css');
 $js  = (string) file_get_contents($root . '/assets/js/app.js');
+smp_ok(str_contains($html, '<span>Model</span>'), 'model column header is present');
+smp_ok(str_contains($html, '<span>Region</span>'), 'region column header is present');
+smp_ok(str_contains($html, '<span>Context</span>'), 'context column header is present');
+smp_ok(str_contains($html, '<span>Released</span>'), 'released column header is present');
+smp_ok(str_contains($html, '<span>Input</span>'), 'input column header is present');
+smp_ok(str_contains($html, '<span>Output</span>'), 'output column header is present');
+smp_ok(str_contains($html, '<span>ID</span>'), 'id column header is present');
+smp_ok(str_contains($html, 'value="released"'), 'newest sort option is present');
+smp_ok((bool) preg_match('/\.smp-cols > span:first-child \{[^}]*text-align: left/', $css), 'model column header stays left aligned');
+smp_ok((bool) preg_match('/\.smp-cols > span:not\(:first-child\) \{[^}]*text-align: center/', $css), 'other column headers are centered');
+$logo_map = SMP_Logos::map();
+$logo_ids = array_values(array_unique($logo_map));
+smp_ok(count($logo_ids) >= 80, 'at least 80 SVG logos are bundled');
+smp_ok(SMP_Logos::symbol('OpenAI') === 'smp-logo-openai', 'OpenAI resolves to its SVG symbol');
+smp_ok(SMP_Logos::symbol('Anthropic') === 'smp-logo-anthropic', 'Anthropic resolves to its SVG symbol');
+smp_ok(SMP_Logos::symbol('Alibaba (Qwen)') === 'smp-logo-qwen', 'Qwen lab resolves to its SVG symbol');
+smp_ok(SMP_Logos::symbol('Not A Real Lab XYZ') === null, 'unknown labs fall back to the monogram');
+$sprite = (string) file_get_contents($root . '/assets/logos/sprite.svg');
+smp_ok(str_contains($sprite, 'id="smp-logo-openai"'), 'sprite contains the OpenAI symbol');
+smp_ok(str_contains($html, 'logoSprite'), 'shortcode publishes the local sprite URL');
+smp_ok(! str_contains($html, 'cdn.jsdelivr.net') && ! str_contains($html, 'unpkg.com') && ! str_contains($sprite, 'cdn.jsdelivr.net') && ! str_contains($sprite, 'unpkg.com'), 'logos are not hotlinked');
 smp_ok(str_contains($css, 'max-width: 1280px'), 'app container max width is 1280px');
 smp_ok(str_contains($css, 'margin-inline: auto'), 'app container is centered with margin-inline');
 smp_ok(! str_contains($css, '1120px'), 'old 1120px cap is gone');

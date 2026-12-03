@@ -356,26 +356,58 @@
 .smp-models-app .smp-cols,
 .smp-models-app .smp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px 16px;
+  grid-template-columns: minmax(0, 1fr) 92px 54px 72px 72px 72px 84px;
+  gap: 8px 10px;
   align-items: center;
 }
 
 .smp-models-app .smp-cols {
   padding: 0 12px 6px;
   color: var(--smp-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.smp-models-app .smp-cols-prices,
+.smp-models-app .smp-cols > span:first-child {
+  text-align: left;
+}
+
+.smp-models-app .smp-cols > span:not(:first-child) {
+  text-align: center;
+}
+
+.smp-models-app .smp-facts,
 .smp-models-app .smp-prices {
-  display: grid;
-  grid-template-columns: 96px 96px;
-  gap: 8px;
-  text-align: right;
+  display: contents;
+}
+
+.smp-models-app .smp-cell,
+.smp-models-app .smp-row > .smp-prices .smp-price,
+.smp-models-app .smp-row > .smp-copy {
+  text-align: center;
+  justify-self: center;
+}
+
+.smp-models-app .smp-row > .smp-copy {
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.smp-models-app .smp-cell {
+  color: var(--smp-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.smp-models-app .smp-region {
+  color: var(--smp-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .smp-models-app .smp-list {
@@ -415,6 +447,25 @@
   font-family: var(--smp-cond);
   font-size: 16px;
   font-weight: 700;
+}
+
+.smp-models-app .smp-badge-logo {
+  background: #fff;
+  border: 1px solid var(--smp-line);
+  padding: 5px;
+}
+
+.smp-models-app .smp-logo {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.smp-models-app .smp-logo-inline {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
 }
 
 .smp-models-app .smp-open {
@@ -478,7 +529,7 @@
 }
 
 .smp-models-app .smp-copy {
-  justify-self: end;
+  justify-self: center;
   border-radius: 999px;
   padding: 7px 12px;
   color: var(--smp-red-deep);
@@ -701,6 +752,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "id copy"
+      "facts facts"
       "prices prices";
     padding: 12px 4px;
   }
@@ -709,16 +761,40 @@
     grid-area: id;
   }
 
+  .smp-models-app .smp-facts {
+    display: flex;
+    grid-area: facts;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding-left: 46px;
+  }
+
+  .smp-models-app .smp-facts .smp-cell {
+    text-align: left;
+    justify-self: start;
+  }
+
+  .smp-models-app .smp-facts .smp-cell.is-empty {
+    display: none;
+  }
+
   .smp-models-app .smp-copy {
     grid-area: copy;
     align-self: start;
+    justify-self: end;
   }
 
   .smp-models-app .smp-prices {
+    display: grid;
     grid-area: prices;
     grid-template-columns: 1fr 1fr;
     text-align: left;
     padding-left: 46px;
+  }
+
+  .smp-models-app .smp-prices .smp-price {
+    text-align: left;
+    justify-self: start;
   }
 
   .smp-models-app .smp-drawer {

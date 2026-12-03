@@ -9,6 +9,8 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/class-smp-logos.php';
+
 class SMP_Shortcode {
 
     /** @var bool */
@@ -153,6 +155,7 @@ class SMP_Shortcode {
                             <option value="input">Cheapest input</option>
                             <option value="output">Cheapest output</option>
                             <option value="context">Largest context</option>
+                            <option value="released">Newest</option>
                             <option value="name">A–Z</option>
                         </select>
                     </label>
@@ -161,7 +164,11 @@ class SMP_Shortcode {
                 <p class="smp-count" id="smp-count" aria-live="polite">Loading the catalog…</p>
                 <div class="smp-cols" aria-hidden="true">
                     <span>Model</span>
-                    <span class="smp-cols-prices"><span>Input</span><span>Output</span></span>
+                    <span>Region</span>
+                    <span>Context</span>
+                    <span>Released</span>
+                    <span>Input</span>
+                    <span>Output</span>
                     <span>ID</span>
                 </div>
                 <div class="smp-skeleton" id="smp-skeleton" aria-hidden="true">
@@ -190,7 +197,11 @@ class SMP_Shortcode {
                 </section>
             <?php endif; ?>
 
-            <script type="application/json" id="smp-models-config"><?php echo self::json_encode(array('catalogUrl' => $catalog_url)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
+            <script type="application/json" id="smp-models-config"><?php echo self::json_encode(array(
+                'catalogUrl' => $catalog_url,
+                'logoSprite' => SMP_Logos::sprite_url(),
+                'logos'      => SMP_Logos::map(),
+            )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
 
             <div class="smp-drawer-root smp-models-app" id="smp-drawer-root" <?php echo $open ? '' : 'hidden'; ?>>
                 <div class="smp-overlay" data-close-drawer></div>
@@ -239,7 +250,7 @@ class SMP_Shortcode {
 
         ob_start();
         ?>
-        <p class="smp-drawer-kicker"><?php echo esc_html((string) ($model['lab'] ?? '')); ?> · <?php echo esc_html(self::category_label((string) ($model['category'] ?? 'chat'))); ?></p>
+        <p class="smp-drawer-kicker"><?php echo SMP_Logos::markup((string) ($model['lab'] ?? ''), 'smp-logo smp-logo-inline'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html((string) ($model['lab'] ?? '')); ?> · <?php echo esc_html(self::category_label((string) ($model['category'] ?? 'chat'))); ?></p>
         <h2 id="smp-drawer-title"><?php echo esc_html((string) ($model['name'] ?? '')); ?></h2>
         <p class="smp-drawer-id"><code><?php echo esc_html((string) ($model['copy_id'] ?? '')); ?></code>
             <button type="button" class="smp-copy" data-copy="<?php echo esc_attr((string) ($model['copy_id'] ?? '')); ?>">Copy ID</button>
@@ -277,7 +288,7 @@ class SMP_Shortcode {
                         <?php $eunit = (string) ($endpoint['unit'] ?? $unit); ?>
                         <tr>
                             <td>
-                                <strong><?php echo esc_html((string) ($endpoint['provider'] ?? '')); ?></strong>
+                                <strong><?php echo SMP_Logos::markup((string) ($endpoint['provider'] ?? ''), 'smp-logo smp-logo-inline'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html((string) ($endpoint['provider'] ?? '')); ?></strong>
                                 <?php if (! empty($endpoint['region'])) : ?>
                                     <span class="smp-region"><?php echo esc_html((string) $endpoint['region']); ?></span>
                                 <?php endif; ?>

@@ -11,7 +11,7 @@ The catalog merges two public, keyless sources:
 - [OpenRouter models](https://openrouter.ai/api/v1/models)
 - [LiteLLM pricing and context registry](https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json)
 
-Models are grouped by lab and canonical name. Each row shows the lab, how many providers serve it, the context window, and the lowest input and output price. Open a row for the endpoint table, a cost calculator, and an OpenAI-compatible snippet. Shared links use `?model=<id>`.
+Models are grouped by lab and canonical name. Each row shows the lab, region, context, release month, and the lowest input and output price. Open a row for the endpoint table, a cost calculator, and an OpenAI-compatible snippet. Shared links use `?model=<id>`.
 
 ## Install
 

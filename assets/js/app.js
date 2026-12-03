@@ -13,6 +13,8 @@
   } catch (error) {
     config = {};
   }
+  var logoMap = config.logos || {};
+  var logoSprite = config.logoSprite || "";
 
   var models = [];
   var byId = new Map();
@@ -148,7 +150,50 @@
     if (key === "context") {
       return Number(model.context) > 0 ? -Number(model.context) : Infinity;
     }
+    if (key === "released") {
+      return Number(model.released) > 0 ? -Number(model.released) : Infinity;
+    }
     return 0;
+  }
+
+  function formatReleased(timestamp) {
+    var n = Number(timestamp);
+    if (!n) {
+      return "—";
+    }
+    var date = new Date(n * 1000);
+    if (!isFinite(date.getTime())) {
+      return "—";
+    }
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return months[date.getUTCMonth()] + " " + date.getUTCFullYear();
+  }
+
+  function logoKey(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
+
+  function logoNode(name, className) {
+    var id = logoMap[logoKey(name)];
+    if (!id || !logoSprite) {
+      return null;
+    }
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", className || "smp-logo");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", logoSprite + "#" + id);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function factCell(text, className) {
+    var node = el("span", "smp-cell " + className, text);
+    if (text === "—") {
+      node.classList.add("is-empty");
+    }
+    return node;
   }
 
   function priceEl(amount, unit) {
@@ -161,7 +206,15 @@
     article.dataset.id = model.id || "";
     var idWrap = el("div", "smp-row-id");
     var letterSource = model.lab || model.name || "?";
-    idWrap.appendChild(el("span", "smp-badge", String(letterSource).charAt(0).toUpperCase()));
+    var badge = el("span", "smp-badge");
+    var logo = logoNode(model.lab) || logoNode((model.providers || [])[0]);
+    if (logo) {
+      badge.classList.add("smp-badge-logo");
+      badge.appendChild(logo);
+    } else {
+      badge.textContent = String(letterSource).charAt(0).toUpperCase();
+    }
+    idWrap.appendChild(badge);
     var button = el("button", "smp-open");
     button.type = "button";
     button.appendChild(el("span", "smp-name", model.name || model.id || ""));
@@ -171,9 +224,6 @@
     }
     var providers = Number(model.provider_count) || 0;
     bits.push(providers === 1 ? "1 provider" : providers.toLocaleString("en-US") + " providers");
-    if (Number(model.context) > 0) {
-      bits.push(formatContext(model.context) + " ctx");
-    }
     var meta = el("span", "smp-meta", bits.join(" · "));
     if (model.free && Number(model.input) > 0) {
       meta.appendChild(document.createTextNode(" "));
@@ -182,6 +232,11 @@
     button.appendChild(meta);
     idWrap.appendChild(button);
     article.appendChild(idWrap);
+    var facts = el("div", "smp-facts");
+    facts.appendChild(factCell(model.region ? String(model.region) : "—", "smp-region"));
+    facts.appendChild(factCell(formatContext(model.context), "smp-context"));
+    facts.appendChild(factCell(formatReleased(model.released), "smp-released"));
+    article.appendChild(facts);
     var prices = el("div", "smp-prices");
     prices.appendChild(priceEl(model.input, model.unit));
     prices.appendChild(priceEl(model.output, model.unit));
@@ -419,7 +474,13 @@
     var inputPrice = model.input === null || model.input === undefined ? null : Number(model.input);
     var outputPrice = model.output === null || model.output === undefined ? null : Number(model.output);
 
-    drawerBody.appendChild(el("p", "smp-drawer-kicker", (model.lab || "") + " · " + categoryLabel(model.category)));
+    var kicker = el("p", "smp-drawer-kicker");
+    var labLogo = logoNode(model.lab, "smp-logo smp-logo-inline");
+    if (labLogo) {
+      kicker.appendChild(labLogo);
+    }
+    kicker.appendChild(document.createTextNode((model.lab || "") + " · " + categoryLabel(model.category)));
+    drawerBody.appendChild(kicker);
     var title = el("h2", "", model.name || model.id);
     title.id = "smp-drawer-title";
     drawerBody.appendChild(title);
@@ -469,7 +530,13 @@
     (model.endpoints || []).forEach(function (endpoint) {
       var tr = document.createElement("tr");
       var providerCell = document.createElement("td");
-      providerCell.appendChild(el("strong", "", endpoint.provider || ""));
+      var providerName = el("strong", "");
+      var providerLogo = logoNode(endpoint.provider, "smp-logo smp-logo-inline");
+      if (providerLogo) {
+        providerName.appendChild(providerLogo);
+      }
+      providerName.appendChild(document.createTextNode(endpoint.provider || ""));
+      providerCell.appendChild(providerName);
       if (endpoint.region) {
         providerCell.appendChild(el("span", "smp-region", endpoint.region));
       }
