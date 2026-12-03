@@ -4,7 +4,7 @@ Tags: ai, models, openai, directory, seo
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,10 @@ No. Both sources are public and do not need a key.
 `wp-content/uploads/smp-ai-models/catalog.json`, with sync metadata in the `smp_ai_models_sync_meta` option.
 
 == Changelog ==
+
+= 1.0.6 =
+* Model title, lab or provider, and ID sit on one line, with the same row height in Models and Endpoints.
+* The list auto-loads up to 1,000 rows, then a Load more button brings the next 1,000.
 
 = 1.0.5 =
 * Added a Models / Endpoints toggle, inline provider rows, and chunked rendering.

@@ -21,6 +21,7 @@
   var byId = new Map();
   var filtered = [];
   var shown = 0;
+  var windowLimit = State.WINDOW;
   var ready = false;
   var view = "models";
   var activeCat = "all";
@@ -217,26 +218,24 @@
     idWrap.appendChild(badgeFor(model.lab || (model.providers || [])[0], model.lab || model.name));
     var button = el("button", "smp-open");
     button.type = "button";
-    button.appendChild(el("span", "smp-name", model.name || model.id || ""));
-    var bits = [];
+    var title = el("span", "smp-name", model.name || model.id || "");
+    title.title = model.name || model.id || "";
+    button.appendChild(title);
+    var meta = el("span", "smp-meta");
     if (model.lab) {
-      bits.push(model.lab);
+      meta.appendChild(el("span", "smp-provider-badge", model.lab));
     }
-    var meta = el("span", "smp-meta", bits.join(" · "));
     if (count >= 2) {
-      meta.appendChild(document.createTextNode(" "));
       meta.appendChild(el("span", "smp-ep-count", count.toLocaleString("en-US") + " endpoints"));
-    } else {
-      var providers = Number(model.providers ? model.providers.length : 0);
-      if (providers) {
-        meta.appendChild(document.createTextNode((bits.length ? " · " : "") + (providers === 1 ? "1 provider" : providers.toLocaleString("en-US") + " providers")));
-      }
     }
     if (model.free && Number(model.input) > 0) {
-      meta.appendChild(document.createTextNode(" "));
       meta.appendChild(el("span", "smp-free-tier", "Free tier"));
     }
     button.appendChild(meta);
+    var ident = model.copy_id || model.id || "";
+    var idText = el("span", "smp-id-text", ident);
+    idText.title = ident;
+    button.appendChild(idText);
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
@@ -263,14 +262,16 @@
     idWrap.appendChild(badgeFor(endpoint.provider, endpoint.provider || model.name));
     var button = el("button", "smp-open");
     button.type = "button";
-    button.appendChild(el("span", "smp-name", model.name || endpoint.id || ""));
+    var title = el("span", "smp-name", model.name || endpoint.id || "");
+    title.title = title.textContent;
+    button.appendChild(title);
     var meta = el("span", "smp-meta");
     meta.appendChild(el("span", "smp-provider-badge", endpoint.provider || "Provider"));
-    if (endpoint.id) {
-      meta.appendChild(document.createTextNode(" "));
-      meta.appendChild(el("span", "smp-endpoint-id", endpoint.id));
-    }
     button.appendChild(meta);
+    var ident = endpoint.id || "";
+    var idText = el("span", "smp-id-text", ident);
+    idText.title = ident;
+    button.appendChild(idText);
     idWrap.appendChild(button);
     article.appendChild(idWrap);
     var facts = el("div", "smp-facts");
@@ -297,9 +298,13 @@
       idWrap.appendChild(badgeFor(endpoint.provider, endpoint.provider));
       var button = el("button", "smp-open");
       button.type = "button";
-      button.appendChild(el("span", "smp-name", endpoint.provider || "Provider"));
+      var title = el("span", "smp-name", endpoint.provider || "Provider");
+      title.title = title.textContent;
+      button.appendChild(title);
       if (endpoint.id) {
-        button.appendChild(el("span", "smp-meta smp-endpoint-id", endpoint.id));
+        var idText = el("span", "smp-id-text", endpoint.id);
+        idText.title = endpoint.id;
+        button.appendChild(idText);
       }
       idWrap.appendChild(button);
       row.appendChild(idWrap);
@@ -489,17 +494,25 @@
     }
     listEl.appendChild(fragment);
     listEl.setAttribute("aria-busy", "false");
-    var done = shown >= filtered.length;
-    if (moreBtn) {
-      moreBtn.hidden = done || filtered.length === 0;
-    }
-    if (sentinel) {
-      sentinel.hidden = done || filtered.length === 0;
-    }
     if (emptyEl) {
       emptyEl.hidden = filtered.length !== 0;
     }
     updateCount();
+    updateMore();
+  }
+
+  function updateMore() {
+    var total = filtered.length;
+    var capped = shown >= windowLimit && shown < total;
+    if (moreBtn) {
+      moreBtn.hidden = !capped;
+      if (capped) {
+        moreBtn.textContent = State.loadMoreLabel(shown, total);
+      }
+    }
+    if (sentinel) {
+      sentinel.hidden = !State.canAutoLoad(shown, windowLimit, total);
+    }
   }
 
   function apply(skipUrl) {
@@ -514,19 +527,29 @@
       node.textContent = (counts[key] || 0).toLocaleString("en-US");
     });
     filtered = compute(state);
-    shown = Math.min(State.PAGE, filtered.length);
+    windowLimit = State.WINDOW;
+    shown = Math.min(State.PAGE, filtered.length, windowLimit);
     paint(true);
     if (!skipUrl) {
       syncUrl("replace");
     }
   }
 
-  function loadMore() {
+  function autoLoad() {
+    if (!State.canAutoLoad(shown, windowLimit, filtered.length)) {
+      updateMore();
+      return;
+    }
+    shown = Math.min(filtered.length, windowLimit, shown + State.PAGE);
+    paint(false);
+  }
+
+  function onLoadMore() {
     if (shown >= filtered.length) {
       return;
     }
-    shown = Math.min(filtered.length, shown + State.PAGE);
-    paint(false);
+    windowLimit = State.raiseWindow(windowLimit);
+    autoLoad();
   }
 
   function syncUrl(mode) {
@@ -1097,7 +1120,8 @@
       return;
     }
     if (event.target.closest("#smp-more")) {
-      loadMore();
+      event.preventDefault();
+      onLoadMore();
       return;
     }
     if (event.target.closest("#smp-retry")) {
@@ -1168,10 +1192,14 @@
 
   if (sentinel && "IntersectionObserver" in window) {
     var observer = new IntersectionObserver(function (entries) {
-      if (entries[0] && entries[0].isIntersecting) {
-        loadMore();
+      if (!entries[0] || !entries[0].isIntersecting) {
+        return;
       }
-    }, { rootMargin: "600px" });
+      if (!State.canAutoLoad(shown, windowLimit, filtered.length)) {
+        return;
+      }
+      autoLoad();
+    }, { rootMargin: "240px" });
     observer.observe(sentinel);
   }
 

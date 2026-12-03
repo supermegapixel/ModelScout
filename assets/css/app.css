@@ -356,7 +356,7 @@
 .smp-models-app .smp-ep-count,
 .smp-models-app .smp-provider-badge {
   display: inline-block;
-  margin-left: 6px;
+  margin: 0;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--smp-cream);
@@ -365,9 +365,26 @@
   font-weight: 700;
 }
 
+.smp-models-app .smp-list-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  clear: both;
+  margin: 20px 0 12px;
+}
+
+.smp-models-app .smp-sentinel {
+  width: 100%;
+  height: 1px;
+}
+
 .smp-models-app .smp-more {
+  position: relative;
+  z-index: 3;
   display: block;
-  margin: 16px auto 0;
+  margin: 0;
   border: 1px solid var(--smp-line);
   border-radius: 999px;
   background: #fff;
@@ -382,7 +399,11 @@
   grid-template-columns: minmax(0, 1fr) 92px 54px 72px 72px 72px 84px;
   gap: 8px 10px;
   align-items: center;
-  padding: 8px 12px 8px 46px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  padding: 0 8px 0 46px;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--smp-line);
   background: #fbf8f3;
 }
@@ -474,8 +495,12 @@
   justify-self: center;
 }
 
-.smp-models-app .smp-row > .smp-copy {
-  padding: 6px 8px;
+.smp-models-app .smp-row > .smp-copy,
+.smp-models-app .smp-subrow > .smp-copy {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -500,7 +525,11 @@
 
 .smp-models-app .smp-row {
   width: 100%;
-  padding: 10px 12px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  padding: 0 8px;
+  box-sizing: border-box;
   border: 0;
   border-bottom: 1px solid var(--smp-line);
   background: transparent;
@@ -522,13 +551,14 @@
 .smp-models-app .smp-badge {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--smp-cream);
   color: var(--smp-red-deep);
   font-family: var(--smp-cond);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -554,9 +584,11 @@
 .smp-models-app .smp-open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -564,20 +596,45 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
+  line-height: 1.2;
+}
+
+.smp-models-app .smp-name,
+.smp-models-app .smp-id-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .smp-models-app .smp-name {
+  flex: 0 1 38%;
   color: var(--smp-ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.3px;
-  line-height: 1.25;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+.smp-models-app .smp-id-text {
+  flex: 1 1 0;
+  color: var(--smp-muted);
+  font-family: var(--smp-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 .smp-models-app .smp-meta {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin: 0;
   color: var(--smp-muted);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .smp-models-app .smp-free-tier,
@@ -839,7 +896,21 @@
       "id copy"
       "facts facts"
       "prices prices";
-    padding: 12px 4px;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 10px 4px;
+  }
+
+  .smp-models-app .smp-open {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .smp-models-app .smp-name,
+  .smp-models-app .smp-id-text {
+    flex-basis: 100%;
+    max-width: 100%;
   }
 
   .smp-models-app .smp-subrow {

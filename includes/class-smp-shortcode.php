@@ -206,8 +206,10 @@ class SMP_Shortcode {
                 </div>
                 <p class="smp-load-error" id="smp-load-error" hidden>The model list didn’t load. <button type="button" id="smp-retry">Try again</button></p>
                 <div class="smp-list" id="smp-list" aria-busy="true"></div>
-                <button type="button" class="smp-more" id="smp-more" hidden>Load more</button>
-                <div id="smp-more-sentinel" class="smp-sentinel" hidden></div>
+                <div class="smp-list-foot">
+                    <div id="smp-more-sentinel" class="smp-sentinel" hidden></div>
+                    <button type="button" class="smp-more" id="smp-more" hidden>Load more</button>
+                </div>
                 <p class="smp-empty" id="smp-empty" hidden>No intelligent life found.</p>
                 <section class="smp-seo" id="smp-seo">
                     <h2>Sample of the catalog</h2>

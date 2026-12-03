@@ -82,6 +82,12 @@ ok(state.endpointMatches(claude, claude.endpoints[0], filtered), "matching endpo
 ok(!state.endpointMatches(claude, claude.endpoints[1], filtered), "EU endpoint is excluded by region=US");
 ok(state.regionHit("US / EU", "EU"), "US / EU includes EU");
 ok(state.PAGE === 80, "rows render in pages of 80");
+ok(state.WINDOW === 1000, "auto-load cap is 1,000");
+ok(state.canAutoLoad(80, 1000, 3274), "auto-load continues before the cap");
+ok(!state.canAutoLoad(1000, 1000, 3274), "auto-load stops at 1,000 so the page can reach the bottom");
+ok(!state.canAutoLoad(400, 1000, 400), "auto-load stops when every match is already shown");
+ok(state.raiseWindow(1000) === 2000, "Load more raises the cap by 1,000");
+ok(state.loadMoreLabel(1000, 3260) === "Load next 1,000 (2,260 remaining)", "Load more names the next batch and the remainder");
 
 const page = [claude, other].slice(0, state.PAGE);
 ok(page.length === 2, "a short result is not padded to a full page");
