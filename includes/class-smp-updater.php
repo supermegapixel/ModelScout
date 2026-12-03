@@ -346,7 +346,7 @@ class SMP_Updater {
         if ($token === null) {
             $token = self::token();
         }
-        $version = defined('SMP_AI_MODELS_VERSION') ? SMP_AI_MODELS_VERSION : '1.0.6';
+        $version = defined('SMP_AI_MODELS_VERSION') ? SMP_AI_MODELS_VERSION : '1.0.7';
         $headers = array(
             'Accept'     => 'application/vnd.github+json',
             'User-Agent' => 'SuperMegaPixel-AI-Models-Directory/' . $version,
