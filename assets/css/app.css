@@ -477,6 +477,7 @@
 
 .smp-models-app .smp-cols > span:first-child {
   text-align: left;
+  justify-self: start;
 }
 
 .smp-models-app .smp-cols > span:not(:first-child) {
@@ -543,9 +544,11 @@
 
 .smp-models-app .smp-row-id {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 10px;
   min-width: 0;
+  text-align: left;
 }
 
 .smp-models-app .smp-badge {
@@ -586,6 +589,7 @@
   flex: 1;
   flex-direction: row;
   flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -608,25 +612,29 @@
 }
 
 .smp-models-app .smp-name {
-  flex: 0 1 38%;
+  flex: 0 1 auto;
+  max-width: 46%;
   color: var(--smp-ink);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.2px;
   line-height: 1.2;
+  text-align: left;
 }
 
 .smp-models-app .smp-id-text {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   color: var(--smp-muted);
   font-family: var(--smp-mono);
   font-size: 12px;
   font-weight: 400;
   line-height: 1.2;
+  text-align: left;
 }
 
 .smp-models-app .smp-meta {
   display: inline-flex;
+  justify-content: flex-start;
   align-items: center;
   flex: 0 0 auto;
   gap: 6px;

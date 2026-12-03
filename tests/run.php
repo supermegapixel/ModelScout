@@ -283,6 +283,8 @@ smp_ok(str_contains($html, 'id="smp-provider"') && str_contains($html, 'id="smp-
 smp_ok(str_contains($html, 'id="smp-more"'), 'chunked list has a load-more control');
 smp_ok(str_contains($html, 'indexUrl'), 'config publishes the slim index URL');
 smp_ok((bool) preg_match('/\.smp-cols > span:first-child \{[^}]*text-align: left/', $css), 'model column header stays left aligned');
+smp_ok((bool) preg_match('/\.smp-open \{[^}]*justify-content: flex-start/', $css), 'model title, lab, and ID stay left aligned');
+smp_ok((bool) preg_match('/\.smp-open \{[^}]*align-items: center/', $css), 'model title, lab, and ID are vertically centered');
 smp_ok((bool) preg_match('/\.smp-cols > span:not\(:first-child\) \{[^}]*text-align: center/', $css), 'other column headers are centered');
 $logo_map = SMP_Logos::map();
 $logo_ids = array_values(array_unique($logo_map));

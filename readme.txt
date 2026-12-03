@@ -37,7 +37,7 @@ No. Both sources are public and do not need a key.
 == Changelog ==
 
 = 1.0.6 =
-* Model title, lab or provider, and ID sit on one line, with the same row height in Models and Endpoints.
+* Model title, lab or provider, and ID sit on one line and stay left-aligned. Row height matches in Models and Endpoints.
 * The list auto-loads up to 1,000 rows, then a Load more button brings the next 1,000.
 
 = 1.0.5 =
